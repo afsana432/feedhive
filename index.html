@@ -1,0 +1,3678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FEEDHIVE — Anonymous Review System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  --bg-base: #0a0a0f;
+  --bg-card: rgba(255,255,255,0.04);
+  --bg-card-hover: rgba(255,255,255,0.07);
+  --bg-input: rgba(255,255,255,0.06);
+  --bg-sidebar: rgba(10,10,20,0.92);
+
+  --border: rgba(255,255,255,0.08);
+  --border-bright: rgba(255,255,255,0.15);
+  --text: #f0f0f8;
+  --text-muted: #8b8ba7;
+  --text-dim: #5a5a7a;
+
+  
+  --student:  #7C3AED;
+  --student2: #a855f7;
+  --teacher:  #2563EB;
+  --teacher2: #38bdf8;
+  --principal:#10B981;
+  --principal2:#06b6d4;
+  --admin:    #EF4444;
+  --admin2:   #f87171;
+
+  
+  --accent:   #7C3AED;
+  --accent2:  #a855f7;
+
+  --gold: #f59e0b;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow-glow: 0 0 40px rgba(124,58,237,0.18);
+  --shadow-card: 0 8px 32px rgba(0,0,0,0.4);
+  --transition: all 0.25s cubic-bezier(.4,0,.2,1);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg-base);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4,h5{font-family:'Outfit',sans-serif;font-weight:700}
+.hidden{display:none!important}
+
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 20%, rgba(124,58,237,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(37,99,235,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 50% 50%, rgba(16,185,129,0.04) 0%, transparent 60%);
+  pointer-events:none;
+  z-index:0;
+}
+body::after{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    radial-gradient(rgba(255,255,255,0.015) 1px, transparent 1px);
+  background-size:32px 32px;
+  pointer-events:none;
+  z-index:0;
+}
+
+.glass{
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  box-shadow:var(--shadow-card);
+  position:relative;
+  z-index:1;
+}
+.glass:hover{
+  border-color:var(--border-bright);
+  background:var(--bg-card-hover);
+}
+
+#db-loading{
+  position:fixed;inset:0;
+  background:var(--bg-base);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  z-index:9999;gap:16px;
+}
+.loader-ring{
+  width:48px;height:48px;
+  border:3px solid rgba(124,58,237,0.2);
+  border-top-color:var(--accent);
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+#db-loading p{color:var(--text-muted);font-size:14px;font-weight:500}
+
+#toast-container{
+  position:fixed;bottom:24px;right:24px;z-index:10000;
+  display:flex;flex-direction:column;gap:10px;
+}
+.toast{
+  padding:12px 20px;border-radius:10px;
+  font-size:14px;font-weight:500;
+  backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,0.1);
+  animation:toastIn .3s ease forwards;
+  max-width:320px;display:flex;align-items:center;gap:10px;
+}
+.toast-success{background:rgba(16,185,129,0.2);color:#6ee7b7;border-color:rgba(16,185,129,0.3)}
+.toast-error{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:rgba(239,68,68,0.3)}
+.toast-info{background:rgba(124,58,237,0.2);color:#c4b5fd;border-color:rgba(124,58,237,0.3)}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+#landing-page{position:relative;z-index:1}
+.landing-nav{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:20px 60px;
+  background:rgba(10,10,20,0.6);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:50;
+}
+.nav-logo{
+  display:flex;align-items:center;gap:10px;
+  font-family:'Outfit',sans-serif;font-size:20px;font-weight:700;
+}
+.nav-logo-icon{
+  width:36px;height:36px;border-radius:8px;
+  background:linear-gradient(135deg,var(--student),var(--student2));
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+}
+.nav-logo span{color:var(--student2)}
+.nav-links{display:flex;gap:32px}
+.nav-links a{
+  color:var(--text-muted);font-size:14px;font-weight:500;
+  text-decoration:none;transition:var(--transition);
+}
+.nav-links a:hover{color:var(--text)}
+.nav-links a.active{color:var(--student2)}
+.nav-links a.active::after{
+  content:'';display:block;width:100%;height:2px;
+  background:var(--student2);border-radius:2px;margin-top:2px;
+}
+.nav-login-btn{
+  padding:8px 22px;border-radius:8px;
+  background:linear-gradient(135deg,var(--student),var(--student2));
+  color:#fff;font-size:14px;font-weight:600;
+  border:none;cursor:pointer;transition:var(--transition);
+  box-shadow:0 0 20px rgba(124,58,237,0.3);
+}
+.nav-login-btn:hover{box-shadow:0 0 32px rgba(124,58,237,0.5);transform:translateY(-1px)}
+
+.hero{
+  padding:100px 60px 80px;
+  text-align:center;
+  position:relative;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 16px;border-radius:99px;
+  background:rgba(124,58,237,0.15);
+  border:1px solid rgba(124,58,237,0.3);
+  color:var(--student2);font-size:13px;font-weight:500;
+  margin-bottom:28px;
+}
+.hero h1{
+  font-size:clamp(36px,6vw,68px);
+  font-weight:800;line-height:1.1;
+  margin-bottom:20px;
+}
+.hero h1 .accent{
+  background:linear-gradient(135deg,var(--student),var(--student2));
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.hero-sub{
+  color:var(--text-muted);font-size:18px;max-width:520px;
+  margin:0 auto 40px;line-height:1.6;
+}
+.hero-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn-hero-primary{
+  padding:14px 36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--student),var(--student2));
+  color:#fff;font-size:16px;font-weight:600;
+  border:none;cursor:pointer;transition:var(--transition);
+  box-shadow:0 0 32px rgba(124,58,237,0.35);
+}
+.btn-hero-primary:hover{transform:translateY(-2px);box-shadow:0 0 48px rgba(124,58,237,0.5)}
+.btn-hero-secondary{
+  padding:14px 36px;border-radius:10px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid var(--border-bright);
+  color:var(--text);font-size:16px;font-weight:600;
+  cursor:pointer;transition:var(--transition);
+}
+.btn-hero-secondary:hover{background:rgba(255,255,255,0.1);transform:translateY(-2px)}
+
+.features-section{padding:60px;text-align:center}
+.features-section h2{font-size:36px;margin-bottom:8px}
+.features-section p{color:var(--text-muted);font-size:15px;margin-bottom:44px}
+.features-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:20px;max-width:1100px;margin:0 auto;
+}
+.feat-card{
+  padding:32px 24px;text-align:left;
+  transition:var(--transition);cursor:default;
+}
+.feat-card:hover{transform:translateY(-4px)}
+.feat-icon{
+  width:48px;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;margin-bottom:16px;
+}
+.feat-card h3{font-size:17px;margin-bottom:8px}
+.feat-card p{color:var(--text-muted);font-size:14px;line-height:1.6}
+
+.landing-footer{
+  padding:28px 60px;
+  border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:12px;
+}
+.footer-left{color:var(--text-muted);font-size:13px}
+.footer-left span{color:var(--student2)}
+.footer-links{display:flex;gap:20px}
+.footer-links a{color:var(--text-muted);font-size:13px;text-decoration:none;transition:var(--transition)}
+.footer-links a:hover{color:var(--text)}
+
+#login-page{
+  position:relative;z-index:1;
+  min-height:100vh;
+  display:flex;flex-direction:column;
+}
+.login-nav{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:20px 60px;
+  border-bottom:1px solid var(--border);
+}
+.login-nav .nav-logo{cursor:pointer}
+.login-nav-links{display:flex;gap:24px}
+.login-nav-links a{
+  color:var(--text-muted);font-size:14px;text-decoration:none;
+  transition:var(--transition);
+}
+.login-nav-links a:hover{color:var(--text)}
+.login-hero{
+  text-align:center;padding:60px 20px 40px;
+}
+.login-hero h1{font-size:44px;margin-bottom:10px}
+.login-hero h1 span{
+  background:linear-gradient(135deg,var(--student),var(--student2));
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.login-hero p{color:var(--text-muted);font-size:15px;margin-bottom:20px}
+.login-divider{
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  margin-bottom:0;
+}
+.divider-line{width:60px;height:1px;background:rgba(255,255,255,0.12)}
+.login-divider span{font-size:18px}
+
+.login-cards-wrapper{
+  display:flex;justify-content:center;align-items:stretch;
+  gap:24px;padding:40px 40px 60px;
+  flex-wrap:wrap;
+  max-width:1200px;margin:0 auto;width:100%;
+}
+
+.login-card{
+  flex:1;min-width:260px;max-width:300px;
+  padding:32px 24px 28px;
+  border-radius:16px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.06);
+  backdrop-filter:blur(20px);
+  transition:var(--transition);
+  display:flex;flex-direction:column;gap:0;
+}
+.login-card:hover{
+  transform:translateY(-6px);
+  border-color:rgba(255,255,255,0.12);
+  background:rgba(255,255,255,0.05);
+}
+
+.lc-student:hover{box-shadow:0 20px 60px rgba(124,58,237,0.2)}
+.lc-teacher:hover{box-shadow:0 20px 60px rgba(37,99,235,0.2)}
+.lc-principal:hover{box-shadow:0 20px 60px rgba(16,185,129,0.2)}
+.lc-admin:hover{box-shadow:0 20px 60px rgba(239,68,68,0.2)}
+
+.lc-icon-ring{
+  width:72px;height:72px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 20px;font-size:30px;
+}
+.lc-student .lc-icon-ring{background:rgba(124,58,237,0.15);border:1.5px solid rgba(124,58,237,0.3)}
+.lc-teacher .lc-icon-ring{background:rgba(37,99,235,0.15);border:1.5px solid rgba(37,99,235,0.3)}
+.lc-principal .lc-icon-ring{background:rgba(16,185,129,0.15);border:1.5px solid rgba(16,185,129,0.3)}
+.lc-admin .lc-icon-ring{background:rgba(239,68,68,0.15);border:1.5px solid rgba(239,68,68,0.3)}
+
+.lc-role-name{
+  text-align:center;font-size:22px;font-weight:700;margin-bottom:6px;
+  font-family:'Outfit',sans-serif;
+}
+.lc-student .lc-role-name{color:var(--student2)}
+.lc-teacher .lc-role-name{color:var(--teacher2)}
+.lc-principal .lc-role-name{color:var(--principal2)}
+.lc-admin .lc-role-name{color:var(--admin2)}
+
+.lc-desc{
+  text-align:center;color:var(--text-muted);font-size:13px;
+  line-height:1.5;margin-bottom:24px;
+}
+.lc-input-group{
+  position:relative;margin-bottom:12px;
+}
+.lc-input-icon{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  color:var(--text-dim);font-size:15px;pointer-events:none;
+}
+.lc-input{
+  width:100%;padding:11px 14px 11px 40px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:8px;color:var(--text);font-size:14px;
+  font-family:'Inter',sans-serif;outline:none;transition:var(--transition);
+}
+.lc-input:focus{
+  border-color:rgba(255,255,255,0.2);
+  background:rgba(255,255,255,0.08);
+}
+.lc-student .lc-input:focus{border-color:rgba(124,58,237,0.5);box-shadow:0 0 0 3px rgba(124,58,237,0.1)}
+.lc-teacher .lc-input:focus{border-color:rgba(37,99,235,0.5);box-shadow:0 0 0 3px rgba(37,99,235,0.1)}
+.lc-principal .lc-input:focus{border-color:rgba(16,185,129,0.5);box-shadow:0 0 0 3px rgba(16,185,129,0.1)}
+.lc-admin .lc-input:focus{border-color:rgba(239,68,68,0.5);box-shadow:0 0 0 3px rgba(239,68,68,0.1)}
+
+.lc-pw-toggle{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--text-dim);cursor:pointer;
+  padding:4px;font-size:14px;transition:var(--transition);
+}
+.lc-pw-toggle:hover{color:var(--text-muted)}
+
+.lc-row{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:18px;
+}
+.lc-remember{display:flex;align-items:center;gap:7px;cursor:pointer}
+.lc-remember input[type=checkbox]{
+  width:14px;height:14px;accent-color:var(--accent);cursor:pointer;
+}
+.lc-remember span{color:var(--text-muted);font-size:13px}
+
+.lc-forgot{font-size:13px;text-decoration:none;transition:var(--transition)}
+.lc-student .lc-forgot{color:var(--student2)}
+.lc-teacher .lc-forgot{color:var(--teacher2)}
+.lc-principal .lc-forgot{color:var(--principal2)}
+.lc-admin .lc-forgot{color:var(--admin2)}
+.lc-forgot:hover{opacity:0.8}
+
+.lc-btn{
+  width:100%;padding:12px;border-radius:8px;
+  color:#fff;font-size:14px;font-weight:600;
+  border:none;cursor:pointer;transition:var(--transition);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-family:'Outfit',sans-serif;letter-spacing:0.3px;
+  margin-bottom:18px;
+}
+.lc-student .lc-btn{background:linear-gradient(135deg,var(--student),var(--student2));box-shadow:0 0 24px rgba(124,58,237,0.3)}
+.lc-teacher .lc-btn{background:linear-gradient(135deg,var(--teacher),var(--teacher2));box-shadow:0 0 24px rgba(37,99,235,0.3)}
+.lc-principal .lc-btn{background:linear-gradient(135deg,var(--principal),var(--principal2));box-shadow:0 0 24px rgba(16,185,129,0.3)}
+.lc-admin .lc-btn{background:linear-gradient(135deg,var(--admin),var(--admin2));box-shadow:0 0 24px rgba(225, 7, 3, 0.3)}
+
+.lc-student .lc-btn:hover{box-shadow:0 0 40px rgba(124,58,237,0.5);transform:translateY(-1px)}
+.lc-teacher .lc-btn:hover{box-shadow:0 0 40px rgba(37,99,235,0.5);transform:translateY(-1px)}
+.lc-principal .lc-btn:hover{box-shadow:0 0 40px rgba(16,185,129,0.5);transform:translateY(-1px)}
+.lc-admin .lc-btn:hover{box-shadow:0 0 40px rgba(239,68,68,0.5);transform:translateY(-1px)}
+
+.lc-signup{
+  text-align:center;font-size:13px;color:var(--text-muted);
+}
+.lc-signup a{font-weight:600;text-decoration:none;transition:var(--transition)}
+.lc-student .lc-signup a{color:var(--student2)}
+.lc-teacher .lc-signup a{color:var(--teacher2)}
+.lc-principal .lc-signup a{color:var(--principal2)}
+.lc-admin .lc-signup a{color:var(--admin2)}
+.lc-signup a:hover{opacity:0.8}
+
+.lc-error{
+  font-size:12px;color:#fca5a5;margin-bottom:10px;
+  padding:8px 12px;background:rgba(239,68,68,0.1);
+  border:1px solid rgba(239,68,68,0.2);border-radius:6px;
+}
+
+.login-footer{
+  padding:24px 60px;border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:12px;margin-top:auto;
+}
+.login-footer .fl{color:var(--text-muted);font-size:13px}
+.login-footer .fl span{color:var(--student2)}
+.login-footer .fr{display:flex;gap:20px}
+.login-footer .fr a{
+  color:var(--text-muted);font-size:13px;
+  text-decoration:none;transition:var(--transition);
+}
+.login-footer .fr a:hover{color:var(--text)}
+.login-footer .fr .sep{color:var(--text-dim)}
+
+.app-layout{
+  display:flex;height:100vh;overflow:hidden;
+  position:relative;z-index:1;
+}
+
+.sidebar{
+  width:240px;flex-shrink:0;
+  background:rgba(8,8,16,0.95);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  padding:0;overflow:hidden;
+  backdrop-filter:blur(20px);
+  transition:var(--transition);
+}
+.sidebar-top{
+  padding:24px 20px 16px;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-brand{
+  display:flex;align-items:center;gap:10px;
+  font-family:'Outfit',sans-serif;font-size:16px;font-weight:700;
+}
+.sidebar-brand-icon{
+  width:32px;height:32px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;font-size:14px;
+}
+.sidebar-brand span{color:var(--accent2)}
+.sidebar-role-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  margin-top:12px;padding:4px 10px;border-radius:99px;
+  font-size:12px;font-weight:600;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.1);
+  color:var(--accent2);
+}
+.role-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 6px var(--accent);
+}
+
+.sidebar-nav{flex:1;padding:16px 12px;overflow-y:auto}
+.sidebar-nav::-webkit-scrollbar{width:4px}
+.sidebar-nav::-webkit-scrollbar-track{background:transparent}
+.sidebar-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+
+.sidebar-section-label{
+  font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:0.08em;color:var(--text-dim);
+  padding:12px 8px 6px;
+}
+.sidebar-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:8px;
+  color:var(--text-muted);font-size:14px;font-weight:500;
+  cursor:pointer;transition:var(--transition);margin-bottom:2px;
+  text-decoration:none;
+}
+.sidebar-item:hover{background:rgba(255,255,255,0.05);color:var(--text)}
+.sidebar-item.active{
+  background:rgba(var(--accent-rgb),0.12);
+  color:var(--accent2);
+  border:1px solid rgba(var(--accent-rgb),0.2);
+}
+.sidebar-item .si-icon{font-size:16px;width:20px;text-align:center}
+
+.sidebar-bottom{
+  padding:16px;border-top:1px solid var(--border);
+}
+.sidebar-user{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:10px;
+  background:rgba(255,255,255,0.04);margin-bottom:10px;
+}
+.sidebar-avatar{
+  width:34px;height:34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:14px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+}
+.sidebar-user-name{font-size:13px;font-weight:600}
+.sidebar-user-role{font-size:11px;color:var(--text-muted)}
+
+.sidebar-logout{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 12px;border-radius:8px;
+  background:rgba(239,68,68,0.08);
+  border:1px solid rgba(239,68,68,0.15);
+  color:#f87171;font-size:13px;font-weight:500;
+  cursor:pointer;transition:var(--transition);width:100%;
+}
+.sidebar-logout:hover{background:rgba(239,68,68,0.14);border-color:rgba(239,68,68,0.3)}
+
+.main-content{
+  flex:1;overflow-y:auto;
+  background:transparent;
+}
+.main-content::-webkit-scrollbar{width:6px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px}
+
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:20px 28px;
+  border-bottom:1px solid var(--border);
+  background:rgba(10,10,20,0.5);
+  backdrop-filter:blur(10px);
+  position:sticky;top:0;z-index:10;
+}
+.topbar-title h2{font-size:20px;font-weight:700}
+.topbar-title p{color:var(--text-muted);font-size:13px;margin-top:2px}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-btn{
+  padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;
+  border:1px solid var(--border);background:rgba(255,255,255,0.04);
+  color:var(--text);cursor:pointer;transition:var(--transition);
+}
+.topbar-btn:hover{background:rgba(255,255,255,0.08)}
+
+.page-section{padding:28px;display:none}
+.page-section.active{display:block}
+
+.stats-row{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:16px;margin-bottom:28px;
+}
+.stat-card{
+  padding:22px;border-radius:14px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--border);
+  transition:var(--transition);
+}
+.stat-card:hover{border-color:var(--border-bright);transform:translateY(-2px)}
+.stat-icon{
+  width:40px;height:40px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;margin-bottom:14px;
+}
+.stat-value{font-family:'Outfit',sans-serif;font-size:30px;font-weight:800;line-height:1}
+.stat-label{font-size:12px;color:var(--text-muted);margin-top:4px;font-weight:500}
+.stat-trend{
+  font-size:11px;margin-top:8px;display:flex;align-items:center;gap:4px;
+}
+.trend-up{color:#6ee7b7}
+.trend-down{color:#fca5a5}
+
+.data-card{
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);
+  border-radius:14px;margin-bottom:20px;overflow:hidden;
+}
+.data-card-header{
+  padding:18px 22px;
+  border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.data-card-header h3{font-size:16px;font-weight:700}
+.data-card-body{padding:0}
+
+.data-table{width:100%;border-collapse:collapse;font-size:14px}
+.data-table th{
+  padding:12px 16px;
+  background:rgba(255,255,255,0.02);
+  color:var(--text-muted);
+  font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:0.06em;border-bottom:1px solid var(--border);
+  text-align:left;
+}
+.data-table td{
+  padding:13px 16px;border-bottom:1px solid rgba(255,255,255,0.04);
+  color:var(--text);font-size:14px;
+}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(255,255,255,0.02)}
+.data-table .empty-row td{
+  text-align:center;color:var(--text-muted);
+  padding:32px;font-size:14px;
+}
+
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:99px;
+  font-size:11px;font-weight:600;
+}
+.badge-purple{background:rgba(124,58,237,0.15);color:var(--student2);border:1px solid rgba(124,58,237,0.2)}
+.badge-blue{background:rgba(37,99,235,0.15);color:var(--teacher2);border:1px solid rgba(37,99,235,0.2)}
+.badge-green{background:rgba(16,185,129,0.15);color:var(--principal2);border:1px solid rgba(16,185,129,0.2)}
+.badge-red{background:rgba(239,68,68,0.15);color:var(--admin2);border:1px solid rgba(239,68,68,0.2)}
+.badge-gold{background:rgba(245,158,11,0.15);color:#fcd34d;border:1px solid rgba(245,158,11,0.2)}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:10px 20px;border-radius:8px;
+  font-size:14px;font-weight:600;cursor:pointer;
+  border:none;transition:var(--transition);
+  font-family:'Inter',sans-serif;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;box-shadow:0 0 20px rgba(var(--accent-rgb),0.25);
+}
+.btn-primary:hover{box-shadow:0 0 32px rgba(var(--accent-rgb),0.4);transform:translateY(-1px)}
+.btn-outline{
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--border-bright);
+  color:var(--text);
+}
+.btn-outline:hover{background:rgba(255,255,255,0.1)}
+.btn-danger{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#f87171}
+.btn-danger:hover{background:rgba(239,68,68,0.25)}
+.btn-sm{padding:6px 14px;font-size:12px}
+.btn-xs{padding:4px 10px;font-size:11px}
+
+.form-group{margin-bottom:18px}
+.form-label{
+  display:block;font-size:13px;font-weight:600;
+  color:var(--text-muted);margin-bottom:7px;text-transform:uppercase;
+  letter-spacing:0.04em;
+}
+.form-input,.form-select,.form-textarea{
+  width:100%;padding:11px 14px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:8px;color:var(--text);
+  font-size:14px;font-family:'Inter',sans-serif;
+  outline:none;transition:var(--transition);
+}
+.form-input:focus,.form-select:focus,.form-textarea:focus{
+  border-color:var(--accent);
+  background:rgba(255,255,255,0.07);
+  box-shadow:0 0 0 3px rgba(var(--accent-rgb),0.1);
+}
+.form-select option{background:#1a1a2e;color:var(--text)}
+.form-textarea{min-height:90px;resize:vertical}
+
+.form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.form-full{grid-column:1/-1}
+
+.rating-block{
+  padding:14px 0;border-bottom:1px solid rgba(255,255,255,0.04);
+}
+.rating-block:last-child{border-bottom:none}
+.rating-q-label{
+  font-size:14px;font-weight:500;margin-bottom:8px;display:block;
+}
+.stars-row{display:inline-flex;flex-direction:row-reverse;gap:4px}
+.stars-row input{display:none}
+.stars-row label{
+  font-size:26px;color:rgba(255,255,255,0.1);cursor:pointer;
+  transition:var(--transition);line-height:1;
+}
+.stars-row input:checked~label,
+.stars-row label:hover,
+.stars-row label:hover~label{color:var(--gold);text-shadow:0 0 10px rgba(245,158,11,0.5)}
+
+.stars-display{color:var(--gold);font-size:15px;letter-spacing:1px}
+
+.review-form-card{
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;
+}
+.rfc-header{
+  padding:22px 24px 18px;
+  background:linear-gradient(135deg,rgba(var(--accent-rgb),0.2),rgba(var(--accent-rgb),0.05));
+  border-bottom:1px solid var(--border);
+}
+.rfc-header h3{font-size:17px;margin-bottom:4px}
+.rfc-header p{font-size:13px;color:var(--text-muted)}
+.rfc-body{padding:20px 24px}
+.rfc-footer{
+  padding:16px 24px;border-top:1px solid var(--border);
+  display:flex;justify-content:flex-end;gap:10px;
+}
+
+.welcome-card{
+  background:linear-gradient(135deg,rgba(var(--accent-rgb),0.15),rgba(var(--accent-rgb),0.05));
+  border:1px solid rgba(var(--accent-rgb),0.2);
+  border-radius:16px;padding:28px;
+  margin-bottom:24px;
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:16px;
+}
+.wc-left h2{font-size:24px;margin-bottom:4px}
+.wc-left p{color:var(--text-muted);font-size:14px}
+.wc-chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.wc-chip{
+  padding:5px 12px;border-radius:99px;font-size:12px;font-weight:600;
+  background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);
+  color:var(--text-muted);
+}
+.wc-avatar{
+  width:72px;height:72px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;font-weight:800;font-family:'Outfit',sans-serif;
+  color:#fff;box-shadow:0 0 30px rgba(var(--accent-rgb),0.4);
+}
+
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.6);
+  backdrop-filter:blur(4px);
+  z-index:1000;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+}
+.modal-box{
+  background:#0e0e1a;
+  border:1px solid var(--border-bright);
+  border-radius:16px;
+  max-width:680px;width:100%;
+  max-height:88vh;overflow-y:auto;
+  box-shadow:0 24px 80px rgba(0,0,0,0.6);
+}
+.modal-box::-webkit-scrollbar{width:4px}
+.modal-box::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+.modal-header{
+  padding:22px 24px 18px;
+  background:linear-gradient(135deg,rgba(var(--accent-rgb),0.2),transparent);
+  border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:flex-start;
+}
+.modal-header h3{font-size:17px}
+.modal-header p{font-size:13px;color:var(--text-muted);margin-top:3px}
+.modal-close{
+  background:rgba(255,255,255,0.06);border:1px solid var(--border);
+  color:var(--text-muted);width:28px;height:28px;border-radius:6px;
+  cursor:pointer;font-size:14px;transition:var(--transition);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.modal-close:hover{background:rgba(255,255,255,0.12);color:var(--text)}
+.modal-body{padding:22px 24px}
+.modal-footer{
+  padding:16px 24px;border-top:1px solid var(--border);
+  display:flex;justify-content:flex-end;gap:10px;
+}
+
+.rd-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.rd-meta-item .rd-key{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-dim);margin-bottom:3px}
+.rd-meta-item .rd-val{font-size:14px;font-weight:500}
+.rd-rating-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:14px;
+}
+.rd-rating-row:last-child{border-bottom:none}
+.rd-text-block{
+  margin-top:16px;
+}
+.rd-text-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:6px}
+.rd-text-val{
+  font-size:14px;padding:12px;background:rgba(255,255,255,0.04);
+  border-radius:8px;border:1px solid var(--border);line-height:1.6;
+  color:var(--text);
+}
+
+.anon-toggle{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;border-radius:8px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--border);
+  cursor:pointer;transition:var(--transition);
+}
+.anon-toggle:hover{background:rgba(255,255,255,0.06)}
+.anon-toggle input[type=checkbox]{
+  width:16px;height:16px;accent-color:var(--accent);cursor:pointer;
+}
+.anon-toggle span{font-size:13px;color:var(--text-muted)}
+
+.user-card{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 16px;
+  border-bottom:1px solid rgba(255,255,255,0.04);
+  transition:var(--transition);
+}
+.user-card:last-child{border-bottom:none}
+.user-card:hover{background:rgba(255,255,255,0.02)}
+.user-card-avatar{
+  width:38px;height:38px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:14px;flex-shrink:0;
+}
+.uav-student{background:rgba(124,58,237,0.2);color:var(--student2)}
+.uav-teacher{background:rgba(37,99,235,0.2);color:var(--teacher2)}
+.user-card-info{flex:1;min-width:0}
+.ucn{font-size:14px;font-weight:600}
+.ucm{font-size:12px;color:var(--text-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-card-actions{display:flex;gap:8px;flex-shrink:0}
+
+.search-box{
+  position:relative;display:flex;align-items:center;
+}
+.search-icon{
+  position:absolute;left:12px;color:var(--text-dim);font-size:14px;
+  pointer-events:none;
+}
+.search-input{
+  width:200px;padding:8px 12px 8px 34px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-size:13px;outline:none;
+  transition:var(--transition);
+}
+.search-input:focus{border-color:var(--accent);background:rgba(255,255,255,0.07)}
+
+.step-indicator{
+  display:flex;gap:0;margin-bottom:28px;
+}
+.step-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  position:relative;
+}
+.step-item:not(:last-child)::after{
+  content:'';position:absolute;top:14px;left:50%;width:100%;
+  height:2px;background:var(--border);
+}
+.step-item.done::after,.step-item.active::after{background:var(--accent)}
+.step-num{
+  width:28px;height:28px;border-radius:50%;
+  background:rgba(255,255,255,0.06);border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;z-index:1;color:var(--text-muted);
+  transition:var(--transition);
+}
+.step-item.active .step-num{
+  background:var(--accent);border-color:var(--accent);color:#fff;
+  box-shadow:0 0 16px rgba(var(--accent-rgb),0.4);
+}
+.step-item.done .step-num{background:rgba(var(--accent-rgb),0.3);border-color:var(--accent);color:var(--accent2)}
+.step-label{font-size:11px;color:var(--text-dim);margin-top:6px;font-weight:500}
+.step-item.active .step-label{color:var(--accent2)}
+
+.sidebar-toggle-btn{
+  display:none;
+  width:36px;height:36px;border-radius:8px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid var(--border);
+  color:var(--text);font-size:17px;cursor:pointer;
+  align-items:center;justify-content:center;
+  margin-right:12px;flex-shrink:0;transition:var(--transition);
+}
+.sidebar-toggle-btn:hover{background:rgba(255,255,255,0.1)}
+
+#sidebar-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,0.55);z-index:99;
+}
+#sidebar-overlay.open{display:block}
+
+.nav-right{display:flex;align-items:center;gap:10px}
+.nav-hamburger{
+  display:none;flex-direction:column;justify-content:center;align-items:center;gap:5px;
+  width:38px;height:38px;border-radius:8px;
+  background:rgba(255,255,255,0.06);border:1px solid var(--border);
+  cursor:pointer;padding:0;flex-shrink:0;
+}
+.nav-hamburger span{
+  display:block;width:18px;height:2px;background:var(--text);
+  transition:var(--transition);
+}
+.nav-hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.nav-hamburger.open span:nth-child(2){opacity:0}
+.nav-hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+.nav-login-btn-mobile{display:none}
+
+.login-role-tabs{display:none}
+.lrt-btn{
+  flex:1;padding:11px 8px;border-radius:9px;
+  background:rgba(255,255,255,0.05);border:1px solid var(--border);
+  color:var(--text-muted);font-size:13px;font-weight:600;
+  cursor:pointer;transition:var(--transition);
+  font-family:'Outfit',sans-serif;white-space:nowrap;
+}
+.lrt-btn.active{
+  background:linear-gradient(135deg,var(--student),var(--student2));
+  color:#fff;border-color:transparent;
+  box-shadow:0 0 20px rgba(124,58,237,0.35);
+}
+.lrt-btn[data-role="teacher"].active{background:linear-gradient(135deg,var(--teacher),var(--teacher2));box-shadow:0 0 20px rgba(37,99,235,0.35)}
+.lrt-btn[data-role="principal"].active{background:linear-gradient(135deg,var(--principal),var(--principal2));box-shadow:0 0 20px rgba(16,185,129,0.35)}
+.lrt-btn[data-role="admin"].active{background:linear-gradient(135deg,var(--admin),var(--admin2));box-shadow:0 0 20px rgba(239,68,68,0.35)}
+
+.lrt-btn[data-role="admin"]{display:none}
+.lc-admin{display:none}
+#admin-demo-hint{display:none}
+body.admin-unlocked .lrt-btn[data-role="admin"]{display:inline-block}
+body.admin-unlocked .lc-admin{display:flex}
+body.admin-unlocked #admin-demo-hint{display:inline}
+
+@media(max-width:900px){
+  .landing-nav,.login-nav,.features-section,.hero,.landing-footer,.login-footer{padding-left:24px;padding-right:24px}
+  .login-cards-wrapper{padding:24px 20px 40px}
+  .form-grid-2,.form-grid-3{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+}
+@media(max-width:700px){
+  .sidebar{
+    position:fixed;left:-240px;top:0;bottom:0;z-index:200;
+    transition:transform .3s ease;
+  }
+  .sidebar.open{transform:translateX(240px)}
+  .app-layout{display:block}
+  .main-content{height:100vh}
+  .hero h1{font-size:32px}
+  .hero{padding:60px 24px 40px}
+  .rd-meta-grid,.form-grid-2{grid-template-columns:1fr}
+
+  .sidebar-toggle-btn{display:flex}
+  .topbar{padding:14px 16px}
+  .page-section{padding:16px}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .welcome-card{flex-direction:column;align-items:flex-start;gap:16px}
+
+  .nav-links{
+    display:none;flex-direction:column;align-items:stretch;gap:2px;
+    position:absolute;top:100%;left:0;right:0;width:100%;
+    background:var(--bg-sidebar);backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+    padding:16px 24px 24px;
+    box-shadow:0 20px 40px rgba(0,0,0,0.5);
+    border-bottom:1px solid var(--border);
+    opacity:0;transform:translateY(-10px);pointer-events:none;
+    transition:opacity .25s ease,transform .25s ease;
+  }
+  .nav-links.open{display:flex;opacity:1;transform:translateY(0);pointer-events:auto}
+  #nav-mobile-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:40}
+  #nav-mobile-overlay.open{display:block}
+  .nav-links a{padding:12px 4px;border-bottom:1px solid var(--border)}
+  .nav-links a.active::after{display:none}
+  .nav-hamburger{display:flex}
+  .nav-login-btn-mobile{display:block;margin-top:14px;width:100%}
+  .nav-right>.nav-login-btn:not(.nav-login-btn-mobile){display:none}
+  .landing-nav,.login-nav{padding-left:20px;padding-right:20px}
+
+  .login-role-tabs{
+    display:flex;gap:8px;padding:0 16px 20px;max-width:520px;margin:0 auto;
+  }
+  .login-cards-wrapper{flex-direction:column;align-items:center;gap:0}
+  .login-card{display:none;width:100%;max-width:420px}
+  .login-card.lc-active{display:flex}
+
+  .data-table{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+  .modal-box{width:94vw!important;max-width:94vw!important}
+}
+@media(max-width:420px){
+  .stats-row{grid-template-columns:1fr}
+  .hero h1{font-size:28px}
+  .login-role-tabs{flex-wrap:wrap}
+  .lrt-btn{flex:1 1 40%}
+}
+
+.role-student{--accent:var(--student);--accent2:var(--student2);--accent-rgb:124,58,237}
+.role-teacher{--accent:var(--teacher);--accent2:var(--teacher2);--accent-rgb:37,99,235}
+.role-principal{--accent:var(--principal);--accent2:var(--principal2);--accent-rgb:16,185,129}
+.role-admin{--accent:var(--admin);--accent2:var(--admin2);--accent-rgb:239,68,68}
+
+@keyframes borderGlow{
+  0%,100%{box-shadow:0 0 8px rgba(var(--accent-rgb),0.2)}
+  50%{box-shadow:0 0 16px rgba(var(--accent-rgb),0.4)}
+}
+.sidebar-item.active{animation:borderGlow 2.5s ease infinite}
+
+.particle{
+  position:fixed;border-radius:50%;pointer-events:none;
+  animation:floatUp linear infinite;opacity:0;z-index:0;
+}
+@keyframes floatUp{
+  0%{transform:translateY(100vh) scale(0);opacity:0}
+  10%{opacity:.4}
+  90%{opacity:.1}
+  100%{transform:translateY(-10vh) scale(1);opacity:0}
+}
+
+.skeleton{
+  background:linear-gradient(90deg,rgba(255,255,255,0.04) 25%,rgba(255,255,255,0.08) 50%,rgba(255,255,255,0.04) 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.5s infinite;border-radius:6px;
+}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+@media print{
+  body{background:#fff;color:#000}
+  .modal-overlay{position:relative;background:none;backdrop-filter:none}
+  .modal-box{border:1px solid #ccc;box-shadow:none;max-height:none}
+  .modal-footer,.sidebar,.topbar{display:none}
+}
+
+.q-editor-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);border-radius:8px;
+  margin-bottom:8px;transition:var(--transition);
+}
+.q-editor-item:hover{background:rgba(255,255,255,0.06);border-color:var(--border-bright)}
+.q-drag-handle{color:var(--text-dim);cursor:grab;font-size:16px;flex-shrink:0;user-select:none}
+.q-drag-handle:active{cursor:grabbing}
+.q-text-input{
+  flex:1;background:transparent;border:none;color:var(--text);
+  font-size:14px;font-family:'Inter',sans-serif;outline:none;
+  padding:4px 0;
+}
+.q-text-input:focus{color:var(--text)}
+.q-del-btn{
+  background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);
+  color:#f87171;border-radius:6px;padding:4px 8px;
+  cursor:pointer;font-size:12px;flex-shrink:0;transition:var(--transition);
+}
+.q-del-btn:hover{background:rgba(239,68,68,0.25)}
+.q-add-btn{
+  width:100%;padding:10px;background:rgba(255,255,255,0.03);
+  border:1px dashed var(--border-bright);border-radius:8px;
+  color:var(--text-muted);font-size:13px;cursor:pointer;
+  transition:var(--transition);margin-top:4px;
+}
+.q-add-btn:hover{background:rgba(255,255,255,0.07);color:var(--text)}
+
+.fb-field-type-bar{
+  display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;
+}
+.fb-type-btn{
+  padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;
+  border:1px solid var(--border-bright);background:rgba(255,255,255,0.04);
+  color:var(--text-muted);cursor:pointer;transition:var(--transition);
+}
+.fb-type-btn:hover{background:rgba(255,255,255,0.1);color:var(--text)}
+
+.fb-field{
+  background:rgba(255,255,255,0.03);border:1px solid var(--border);
+  border-radius:10px;margin-bottom:12px;overflow:hidden;
+  transition:var(--transition);
+}
+.fb-field:hover{border-color:var(--border-bright)}
+.fb-field-header{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.04);
+  background:rgba(255,255,255,0.02);
+}
+.fb-field-icon{font-size:16px;flex-shrink:0}
+.fb-field-label-input{
+  flex:1;background:transparent;border:none;color:var(--text);
+  font-size:14px;font-weight:500;font-family:'Inter',sans-serif;outline:none;
+}
+.fb-field-type-badge{
+  font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;
+  background:rgba(239,68,68,0.15);color:var(--admin2);
+  border:1px solid rgba(239,68,68,0.2);flex-shrink:0;text-transform:uppercase;
+}
+.fb-field-body{padding:10px 16px 14px}
+.fb-required-toggle{
+  display:flex;align-items:center;gap:8px;
+  font-size:12px;color:var(--text-muted);cursor:pointer;
+}
+.fb-required-toggle input{accent-color:var(--admin);cursor:pointer}
+.fb-option-row{
+  display:flex;gap:8px;align-items:center;margin-bottom:6px;
+}
+.fb-option-input{
+  flex:1;padding:7px 10px;background:rgba(255,255,255,0.04);
+  border:1px solid var(--border);border-radius:6px;color:var(--text);
+  font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:var(--transition);
+}
+.fb-option-input:focus{border-color:var(--accent);background:rgba(255,255,255,0.08)}
+.fb-option-del{
+  background:none;border:none;color:var(--text-dim);cursor:pointer;
+  font-size:16px;transition:var(--transition);padding:2px 6px;
+}
+.fb-option-del:hover{color:#f87171}
+.fb-add-option{
+  font-size:12px;color:var(--text-muted);background:none;border:none;
+  cursor:pointer;padding:4px 2px;transition:var(--transition);
+}
+.fb-add-option:hover{color:var(--text)}
+
+.share-link-box{
+  display:flex;gap:8px;align-items:center;
+  padding:10px 14px;background:rgba(255,255,255,0.05);
+  border:1px solid var(--border-bright);border-radius:8px;
+  margin-bottom:14px;
+}
+.share-link-box input{
+  flex:1;background:transparent;border:none;color:var(--text);
+  font-size:13px;font-family:'Inter',sans-serif;outline:none;
+}
+
+.cf-resp-header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.04);
+  cursor:pointer;transition:var(--transition);
+}
+.cf-resp-header:hover{background:rgba(255,255,255,0.02)}
+.cf-resp-body{padding:12px 16px;display:none}
+.cf-resp-body.open{display:block}
+.cf-resp-qa{margin-bottom:8px}
+.cf-resp-q{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:3px}
+.cf-resp-a{font-size:14px;padding:8px 12px;background:rgba(255,255,255,0.04);border-radius:6px;border:1px solid var(--border)}
+
+.sidebar-brand-logo {
+  width:36px; height:36px; border-radius:8px;
+  object-fit:cover; flex-shrink:0;
+  border:1px solid rgba(255,255,255,0.12);
+}
+.nav-logo-img {
+  width:36px; height:36px; border-radius:8px;
+  object-fit:cover;
+  border:1px solid rgba(255,255,255,0.12);
+}
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<div id="particles-container"></div>
+
+<div id="db-loading">
+  <div class="loader-ring"></div>
+  <p>Initialising database…</p>
+</div>
+
+<div id="toast-container"></div>
+<div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<div id="landing-page" class="hidden">
+  <div id="nav-mobile-overlay" onclick="closeNavMenu()"></div>
+  <nav class="landing-nav">
+    <div class="nav-logo">
+      <img src="IMG.jpg" alt="Logo" class="nav-logo-img">
+      <div>Student<span>Review</span></div>
+    </div>
+    <div class="nav-links" id="landing-nav-links">
+      <a href="#" class="active" onclick="scrollTo(0,0);closeNavMenu()">Home</a>
+      <a href="#about-section" onclick="closeNavMenu()">About</a>
+      <a href="#features-section" onclick="closeNavMenu()">Features</a>
+      <a href="#contact-section" onclick="closeNavMenu()">Contact</a>
+      <button class="nav-login-btn nav-login-btn-mobile" onclick="showPage('login')">Login →</button>
+    </div>
+    <div class="nav-right">
+      <button class="nav-login-btn" onclick="showPage('login')">Login →</button>
+      <button class="nav-hamburger" id="nav-hamburger-btn" onclick="toggleNavMenu()" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-badge">✨ feedback system</div>
+    <h1>Improve ur education by<br><span class="accent">Anonymous Reviews</span></h1>
+    <p class="hero-sub">A secure, transparent platform where students give honest feedback, teachers grow, and institutions improve.</p>
+    <div class="hero-btns">
+      <button class="btn-hero-primary" onclick="showPage('login')">Login → Get Started</button>
+      <button class="btn-hero-secondary" onclick="document.getElementById('features-section').scrollIntoView({behavior:'smooth'})">Learn More ↓</button>
+    </div>
+  </section>
+
+  <section class="features-section" id="features-section">
+    <h2>Built for Every Role</h2>
+    <p>One platform, four dashboards — each tailored to its audience</p>
+    <div class="features-grid">
+      <div class="feat-card glass">
+        <div class="feat-icon" style="background:rgba(124,58,237,0.15);color:var(--student2)">🔒</div>
+        <h3>Anonymous Reviews</h3>
+        <p>Student identities are fully protected. Honest feedback, zero fear of repercussions.</p>
+      </div>
+      <div class="feat-card glass">
+        <div class="feat-icon" style="background:rgba(37,99,235,0.15);color:var(--teacher2)">📊</div>
+        <h3>Real-time Analytics</h3>
+        <p>Charts, trends, and heatmaps updated instantly as reviews come in.</p>
+      </div>
+      <div class="feat-card glass">
+        <div class="feat-icon" style="background:rgba(16,185,129,0.15);color:var(--principal2)">📈</div>
+        <h3>Teacher Improvement</h3>
+        <p>Actionable insights help educators grow and refine their teaching approach.</p>
+      </div>
+      <div class="feat-card glass">
+        <div class="feat-icon" style="background:rgba(239,68,68,0.15);color:var(--admin2)">🛡️</div>
+        <h3>Secure Database</h3>
+        <p>IndexedDB with encrypted sessions, CSRF protection, and role-based access.</p>
+      </div>
+      <div class="feat-card glass">
+        <div class="feat-icon" style="background:rgba(245,158,11,0.15);color:#fcd34d">📱</div>
+        <h3>Fully Responsive</h3>
+        <p>Works beautifully on desktop, tablet, and mobile — every screen size.</p>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:20px 60px 60px" id="about-section">
+    <div class="glass" style="padding:40px;max-width:900px;margin:0 auto;text-align:center">
+      <h2 style="font-size:28px;margin-bottom:12px">Where Every Voice Shapes a Better Future</h2>
+      <p style="color:var(--text-muted);font-size:15px;line-height:1.7;max-width:600px;margin:0 auto">FeedHive empowers students to share honest, anonymous feedback while providing educators and institutions with meaningful insights. By turning every opinion into actionable improvements, we help create a more transparent, engaging, and better learning environment for everyone</p>
+    </div>
+  </section>
+
+  <section id="contact-section" style="padding:20px 60px 80px">
+    <div class="glass" style="padding:40px;max-width:900px;margin:0 auto;text-align:center">
+      <h2 style="font-size:28px;margin-bottom:8px">Contact</h2>
+      <p style="color:var(--text-muted);font-size:15px;margin-bottom:24px">Questions or institutional inquiries? Reach us at <span style="color:var(--student2)">support@FEEDHIVE.edu</span></p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <span class="badge badge-purple">📧 Email Support</span>
+        <span class="badge badge-blue">💬 Live Chat</span>
+        <span class="badge badge-green">📞 Phone: 1800-REVIEW</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <div class="footer-left">© 2026 <span>FEEDHIVE</span>. All rights reserved.</div>
+    <div class="footer-links">
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Service</a>
+      <a href="#">Help Center</a>
+    </div>
+  </footer>
+</div>
+
+
+<div id="login-page" class="hidden">
+  <nav class="login-nav">
+    <div class="nav-logo" onclick="showPage('landing')">
+      <img src="IMG.jpg" alt="Logo" class="nav-logo-img">
+      <div>Student<span>Review</span></div>
+    </div>
+    <div class="login-nav-links">
+      <a href="#" onclick="showPage('landing')">Home</a>
+      <a href="#">About</a>
+      <a href="#">Features</a>
+      <a href="#">Contact</a>
+    </div>
+  </nav>
+
+  <div class="login-hero">
+    <h1>Welcome <span>Back</span></h1>
+    <p>Login to your account to continue</p>
+    <div class="login-divider">
+      <div class="divider-line"></div>
+      <img src="IMG.jpg" alt="Logo" style="width:28px;height:28px;border-radius:6px;object-fit:cover;">
+      <div class="divider-line"></div>
+    </div>
+  </div>
+
+  <div class="login-role-tabs" id="login-role-tabs">
+    <button class="lrt-btn" data-role="teacher" onclick="selectLoginRole('teacher')">🎓 Teacher</button>
+    <button class="lrt-btn active" data-role="student" onclick="selectLoginRole('student')">👤 Student</button>
+    <button class="lrt-btn" data-role="principal" onclick="selectLoginRole('principal')">🏫 Principal</button>
+    <button class="lrt-btn" data-role="admin" onclick="selectLoginRole('admin')">⚙️ Admin</button>
+  </div>
+
+  <div class="login-cards-wrapper">
+
+    <div class="login-card lc-teacher">
+      <div class="lc-icon-ring">🎓</div>
+      <div class="lc-role-name">Teacher</div>
+      <div class="lc-desc">Login to manage classes and view student reviews</div>
+      <div id="lc-err-teacher" class="lc-error hidden"></div>
+      <div class="lc-input-group">
+        <span class="lc-input-icon">✉️</span>
+        <input class="lc-input" id="t-email" type="text" placeholder="User Name" onkeydown="if(event.key==='Enter')handleRoleLogin('teacher')">
+      </div>
+      <div class="lc-input-group">
+        <span class="lc-input-icon">🔒</span>
+        <input class="lc-input" id="t-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')handleRoleLogin('teacher')">
+        <button class="lc-pw-toggle" onclick="togglePw('t-pass',this)">👁</button>
+      </div>
+      <div class="lc-row">
+        <label class="lc-remember"><input type="checkbox"> <span>Remember me</span></label>
+        <a href="#" class="lc-forgot">Forgot Password?</a>
+      </div>
+      <button class="lc-btn" onclick="handleRoleLogin('teacher')">Login as Teacher →</button>
+      <div class="lc-signup">Don't have an account? <a href="#">Sign up</a></div>
+    </div>
+
+    <div class="login-card lc-student lc-active">
+      <div class="lc-icon-ring">👤</div>
+      <div class="lc-role-name">Student</div>
+      <div class="lc-desc">Login to submit reviews and track your feedback</div>
+      <div id="lc-err-student" class="lc-error hidden"></div>
+      <div class="lc-input-group">
+        <span class="lc-input-icon">✉️</span>
+        <input class="lc-input" id="s-email" type="text" placeholder="User Name" onkeydown="if(event.key==='Enter')handleRoleLogin('student')">
+      </div>
+      <div class="lc-input-group">
+        <span class="lc-input-icon">🔒</span>
+        <input class="lc-input" id="s-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')handleRoleLogin('student')">
+        <button class="lc-pw-toggle" onclick="togglePw('s-pass',this)">👁</button>
+      </div>
+      <div class="lc-row">
+        <label class="lc-remember"><input type="checkbox"> <span>Remember me</span></label>
+        <a href="#" class="lc-forgot">Forgot Password?</a>
+      </div>
+      <button class="lc-btn" onclick="handleRoleLogin('student')">Login as Student →</button>
+      <div class="lc-signup">Don't have an account? <a href="#">Sign up</a></div>
+    </div>
+
+    <div class="login-card lc-principal">
+      <div class="lc-icon-ring">🏫</div>
+      <div class="lc-role-name">Principal</div>
+      <div class="lc-desc">Login to view institutional analytics and reviews</div>
+      <div id="lc-err-principal" class="lc-error hidden"></div>
+      <div class="lc-input-group">
+        <span class="lc-input-icon">✉️</span>
+        <input class="lc-input" id="p-email" type="text" placeholder="User Name" onkeydown="if(event.key==='Enter')handleRoleLogin('principal')">
+      </div>
+      <div class="lc-input-group">
+        <span class="lc-input-icon">🔒</span>
+        <input class="lc-input" id="p-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')handleRoleLogin('principal')">
+        <button class="lc-pw-toggle" onclick="togglePw('p-pass',this)">👁</button>
+      </div>
+      <div class="lc-row">
+        <label class="lc-remember"><input type="checkbox"> <span>Remember me</span></label>
+        <a href="#" class="lc-forgot">Forgot Password?</a>
+      </div>
+      <button class="lc-btn" onclick="handleRoleLogin('principal')">Login as Principal →</button>
+      <div class="lc-signup">Don't have an account? <a href="#">Sign up</a></div>
+    </div>
+
+    <div class="login-card lc-admin">
+      <div class="lc-icon-ring">⚙️</div>
+      <div class="lc-role-name">Admin</div>
+      <div class="lc-desc">Login to manage platform, users and all activities</div>
+      <div id="lc-err-admin" class="lc-error hidden"></div>
+      <div class="lc-input-group">
+        <span class="lc-input-icon">✉️</span>
+        <input class="lc-input" id="a-email" type="text" placeholder="User Name" onkeydown="if(event.key==='Enter')handleRoleLogin('admin')">
+      </div>
+      <div class="lc-input-group">
+        <span class="lc-input-icon">🔒</span>
+        <input class="lc-input" id="a-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')handleRoleLogin('admin')">
+        <button class="lc-pw-toggle" onclick="togglePw('a-pass',this)">👁</button>
+      </div>
+      <div class="lc-row">
+        <label class="lc-remember"><input type="checkbox"> <span>Remember me</span></label>
+        <a href="#" class="lc-forgot">Forgot Password?</a>
+      </div>
+      <button class="lc-btn" onclick="handleRoleLogin('admin')">Login as Admin →</button>
+      <div class="lc-signup">Don't have an account? <a href="#">Sign up</a></div>
+    </div>
+
+  </div>
+
+  <div style="text-align:center;padding:0 20px 24px">
+    <div style="display:inline-flex;gap:16px;flex-wrap:wrap;justify-content:center">
+      <span style="font-size:12px;color:var(--text-dim)">Demo: student1/pass123</span>
+      <span style="font-size:12px;color:var(--text-dim)">teacher1/pass123</span>
+      <span style="font-size:12px;color:var(--text-dim)">principal1/pass123</span>
+      <span id="admin-demo-hint" style="font-size:12px;color:var(--text-dim)">admin1/pass123</span>
+    </div>
+  </div>
+
+  <footer class="login-footer">
+    <div class="fl">© 2026 <span>FEEDHIVE</span>. All rights reserved.</div>
+    <div class="fr">
+      <a href="#">Privacy Policy</a>
+      <span class="sep">|</span>
+      <a href="#">Terms of Service</a>
+    </div>
+  </footer>
+</div>
+
+<div id="student-page" class="hidden app-layout role-student">
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <img src="IMG.jpg" alt="Logo" class="sidebar-brand-logo">
+        <div>Student<span>Review</span></div>
+      </div>
+      <div class="sidebar-role-pill"><div class="role-dot"></div>Student Portal</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Menu</div>
+      <div class="sidebar-item active" onclick="showStudentSection('dashboard',this)"><span class="si-icon">🏠</span>Dashboard</div>
+      <div class="sidebar-item" onclick="showStudentSection('submit',this)"><span class="si-icon">✍️</span>Submit Review</div>
+      <div class="sidebar-item" onclick="showStudentSection('history',this)"><span class="si-icon">📋</span>Review History</div>
+      <div class="sidebar-section-label" style="margin-top:8px">Account</div>
+      <div class="sidebar-item" onclick="showStudentSection('profile',this)"><span class="si-icon">👤</span>Profile</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="std-sidebar-av">?</div>
+        <div>
+          <div class="sidebar-user-name" id="std-sidebar-name">—</div>
+          <div class="sidebar-user-role">Student</div>
+        </div>
+      </div>
+      <button class="sidebar-logout" onclick="logout()">🚪 Logout</button>
+    </div>
+  </aside>
+  <main class="main-content">
+    <div class="topbar">
+      <button class="sidebar-toggle-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <div class="topbar-title">
+        <h2 id="std-topbar-title">Dashboard</h2>
+        <p id="std-topbar-sub">Welcome back!</p>
+      </div>
+    </div>
+
+    <div id="std-sec-dashboard" class="page-section active">
+      <div class="welcome-card">
+        <div class="wc-left">
+          <h2>Welcome back, <span id="std-wc-name">Student</span>! 👋</h2>
+          <p>Here's your activity overview</p>
+          <div class="wc-chips">
+            <span class="wc-chip" id="std-chip-course">—</span>
+            <span class="wc-chip" id="std-chip-sem">—</span>
+            <span class="wc-chip" id="std-chip-dept">—</span>
+          </div>
+        </div>
+        <div class="wc-avatar" id="std-wc-av">?</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(124,58,237,0.15)">✍️</div>
+          <div class="stat-value" id="std-stat-submitted" style="color:var(--student2)">0</div>
+          <div class="stat-label">Reviews Submitted</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(245,158,11,0.15)">⏳</div>
+          <div class="stat-value" id="std-stat-pending" style="color:var(--gold)">0</div>
+          <div class="stat-label">Pending Reviews</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(16,185,129,0.15)">✅</div>
+          <div class="stat-value" id="std-stat-teachers" style="color:var(--principal2)">0</div>
+          <div class="stat-label">Teachers Available</div>
+        </div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header">
+          <h3>📋 Recent Reviews</h3>
+          <button class="btn btn-sm btn-outline" onclick="showStudentSection('history',null)">View All</button>
+        </div>
+        <div class="data-card-body">
+          <table class="data-table">
+            <thead><tr><th>Teacher</th><th>Subject</th><th>Overall</th><th>Date</th></tr></thead>
+            <tbody id="std-recent-reviews"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="std-sec-submit" class="page-section">
+      <div class="review-form-card">
+        <div class="rfc-header">
+          <h3>✍️ Submit Teacher Review</h3>
+          <p>Your identity is protected — all reviews are anonymous</p>
+        </div>
+        <div class="rfc-body">
+          <div class="step-indicator" style="margin-bottom:24px">
+            <div class="step-item active" id="step-ind-1"><div class="step-num">1</div><div class="step-label">Course</div></div>
+            <div class="step-item" id="step-ind-2"><div class="step-num">2</div><div class="step-label">Subject</div></div>
+            <div class="step-item" id="step-ind-3"><div class="step-num">3</div><div class="step-label">Teacher</div></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Step 1 — Select Course</label>
+            <select class="form-select" id="std-course-sel" onchange="onCourseSelect()">
+              <option value="">— Choose a course —</option>
+            </select>
+          </div>
+          <div class="form-group hidden" id="std-subject-group">
+            <label class="form-label">Step 2 — Select Subject</label>
+            <select class="form-select" id="std-subject-sel" onchange="onSubjectSelect()">
+              <option value="">— Choose a subject —</option>
+            </select>
+          </div>
+          <div class="form-group hidden" id="std-teacher-group">
+            <label class="form-label">Step 3 — Select Teacher</label>
+            <select class="form-select" id="std-teacher-sel" onchange="onTeacherSelect()">
+              <option value="">— Choose a teacher —</option>
+            </select>
+          </div>
+
+          <div id="std-review-form-body" class="hidden">
+            <div id="std-rating-questions"></div>
+            <div class="form-group" style="margin-top:20px">
+              <label class="form-label">What did you like?</label>
+              <textarea class="form-textarea" id="std-liked" placeholder="Share the positive aspects of this teacher's teaching…"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">What should be improved?</label>
+              <textarea class="form-textarea" id="std-improve" placeholder="Constructive suggestions for improvement…"></textarea>
+            </div>
+            <div class="anon-toggle">
+              <input type="checkbox" id="std-anon-check" checked>
+              <span>🔒 Submit anonymously (recommended — your name will NOT be visible to the teacher)</span>
+            </div>
+          </div>
+        </div>
+        <div class="rfc-footer" id="std-form-footer" style="display:none">
+          <button class="btn btn-outline" onclick="resetStudentForm()">Reset</button>
+          <button class="btn btn-primary" onclick="submitFEEDHIVE()">Submit Review →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="std-sec-history" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header">
+          <h3>📋 My Review History</h3>
+        </div>
+        <div class="data-card-body">
+          <table class="data-table">
+            <thead><tr><th>Teacher</th><th>Subject</th><th>Overall Rating</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="std-history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="std-sec-profile" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header"><h3>👤 My Profile</h3></div>
+        <div class="data-card-body" style="padding:24px">
+          <div class="rd-meta-grid" id="std-profile-grid"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="teacher-page" class="hidden app-layout role-teacher">
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <img src="IMG.jpg" alt="Logo" class="sidebar-brand-logo">
+        <div>Student<span style="color:var(--teacher2)">Review</span></div>
+      </div>
+      <div class="sidebar-role-pill" style="color:var(--teacher2)"><div class="role-dot" style="background:var(--teacher);box-shadow:0 0 6px var(--teacher)"></div>Teacher Portal</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Menu</div>
+      <div class="sidebar-item active" onclick="showTeacherSection('dashboard',this)"><span class="si-icon">🏠</span>Dashboard</div>
+      <div class="sidebar-item" onclick="showTeacherSection('reviews',this)"><span class="si-icon">📊</span>Student Reviews</div>
+      <div class="sidebar-item" onclick="showTeacherSection('submit',this)"><span class="si-icon">✍️</span>Review Principal</div>
+      <div class="sidebar-item" onclick="showTeacherSection('analytics',this)"><span class="si-icon">📈</span>Analytics</div>
+      <div class="sidebar-section-label" style="margin-top:8px">Account</div>
+      <div class="sidebar-item" onclick="showTeacherSection('profile',this)"><span class="si-icon">👤</span>Profile</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="tch-sidebar-av" style="background:linear-gradient(135deg,var(--teacher),var(--teacher2))">?</div>
+        <div>
+          <div class="sidebar-user-name" id="tch-sidebar-name">—</div>
+          <div class="sidebar-user-role">Teacher</div>
+        </div>
+      </div>
+      <button class="sidebar-logout" onclick="logout()">🚪 Logout</button>
+    </div>
+  </aside>
+  <main class="main-content">
+    <div class="topbar">
+      <button class="sidebar-toggle-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <div class="topbar-title">
+        <h2 id="tch-topbar-title">Dashboard</h2>
+        <p id="tch-topbar-sub">Teacher overview</p>
+      </div>
+    </div>
+
+    <div id="tch-sec-dashboard" class="page-section active">
+      <div class="welcome-card" style="background:linear-gradient(135deg,rgba(37,99,235,0.15),rgba(37,99,235,0.05));border-color:rgba(37,99,235,0.2)">
+        <div class="wc-left">
+          <h2>Welcome, <span id="tch-wc-name">Teacher</span>! 👋</h2>
+          <p>Your performance at a glance</p>
+          <div class="wc-chips">
+            <span class="wc-chip" id="tch-chip-subject">—</span>
+            <span class="wc-chip" id="tch-chip-dept">—</span>
+            <span class="wc-chip" id="tch-chip-empid">—</span>
+          </div>
+        </div>
+        <div class="wc-avatar" id="tch-wc-av" style="background:linear-gradient(135deg,var(--teacher),var(--teacher2))">?</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(37,99,235,0.15)">📝</div>
+          <div class="stat-value" id="tch-stat-reviews" style="color:var(--teacher2)">0</div>
+          <div class="stat-label">Total Reviews</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(245,158,11,0.15)">⭐</div>
+          <div class="stat-value" id="tch-stat-avg" style="color:var(--gold)">0.0</div>
+          <div class="stat-label">Average Rating</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(16,185,129,0.15)">📚</div>
+          <div class="stat-value" id="tch-stat-subject" style="color:var(--principal2)">—</div>
+          <div class="stat-label">Subject</div>
+        </div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header"><h3>📊 Category-wise Average</h3></div>
+        <div class="data-card-body" style="padding:16px 22px" id="tch-cat-avg"></div>
+      </div>
+    </div>
+
+    <div id="tch-sec-reviews" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header">
+          <h3>📊 Student Feedback <span class="badge badge-blue" style="margin-left:8px;font-size:11px">Anonymous</span></h3>
+        </div>
+        <div class="data-card-body">
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Overall</th><th>What They Liked</th><th>Improvements</th><th>View</th></tr></thead>
+            <tbody id="tch-reviews-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tch-sec-submit" class="page-section">
+      <div class="review-form-card">
+        <div class="rfc-header" style="background:linear-gradient(135deg,rgba(37,99,235,0.2),rgba(37,99,235,0.05))">
+          <h3>✍️ Review the Principal</h3>
+          <p>Your review is confidential — the principal cannot see who submitted it</p>
+        </div>
+        <div class="rfc-body">
+          <div id="tch-rating-questions"></div>
+          <div class="form-group" style="margin-top:20px">
+            <label class="form-label">Suggestions for Improvement</label>
+            <textarea class="form-textarea" id="tch-suggestion" placeholder="What could be done better?"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Additional Comments</label>
+            <textarea class="form-textarea" id="tch-comments" placeholder="Any other feedback…"></textarea>
+          </div>
+        </div>
+        <div class="rfc-footer">
+          <button class="btn btn-outline" onclick="resetTeacherForm()">Reset</button>
+          <button class="btn" style="background:linear-gradient(135deg,var(--teacher),var(--teacher2));color:#fff" onclick="submitTeacherReview()">Submit Review →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tch-sec-analytics" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header"><h3>📈 My Review Analytics</h3></div>
+        <div class="data-card-body" style="padding:20px">
+          <div id="tch-analytics-content" style="color:var(--text-muted);text-align:center;padding:40px">Analytics populated from submitted reviews.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tch-sec-profile" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header"><h3>👤 My Profile</h3></div>
+        <div class="data-card-body" style="padding:24px">
+          <div class="rd-meta-grid" id="tch-profile-grid"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="principal-page" class="hidden app-layout role-principal">
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <img src="IMG.jpg" alt="Logo" class="sidebar-brand-logo">
+        <div>Student<span style="color:var(--principal2)">Review</span></div>
+      </div>
+      <div class="sidebar-role-pill" style="color:var(--principal2)"><div class="role-dot" style="background:var(--principal);box-shadow:0 0 6px var(--principal)"></div>Principal Portal</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Menu</div>
+      <div class="sidebar-item active" onclick="showPrincipalSection('dashboard',this)"><span class="si-icon">🏠</span>Dashboard</div>
+      <div class="sidebar-item" onclick="showPrincipalSection('teacher-reviews',this)"><span class="si-icon">🧑‍🏫</span>Teacher Reviews</div>
+      <div class="sidebar-item" onclick="showPrincipalSection('student-reviews',this)"><span class="si-icon">🎓</span>Student Reviews</div>
+      <div class="sidebar-item" onclick="showPrincipalSection('analytics',this)"><span class="si-icon">📊</span>Analytics</div>
+      <div class="sidebar-section-label" style="margin-top:8px">Account</div>
+      <div class="sidebar-item" onclick="showPrincipalSection('profile',this)"><span class="si-icon">👤</span>Profile</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="pri-sidebar-av" style="background:linear-gradient(135deg,var(--principal),var(--principal2))">?</div>
+        <div>
+          <div class="sidebar-user-name" id="pri-sidebar-name">—</div>
+          <div class="sidebar-user-role">Principal</div>
+        </div>
+      </div>
+      <button class="sidebar-logout" onclick="logout()">🚪 Logout</button>
+    </div>
+  </aside>
+  <main class="main-content">
+    <div class="topbar">
+      <button class="sidebar-toggle-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <div class="topbar-title">
+        <h2 id="pri-topbar-title">Dashboard</h2>
+        <p>Institutional overview</p>
+      </div>
+    </div>
+
+    <div id="pri-sec-dashboard" class="page-section active">
+      <div class="welcome-card" style="background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(16,185,129,0.05));border-color:rgba(16,185,129,0.2)">
+        <div class="wc-left">
+          <h2>Welcome, <span id="pri-wc-name">Principal</span>! 🏫</h2>
+          <p>Institution performance overview</p>
+        </div>
+        <div class="wc-avatar" id="pri-wc-av" style="background:linear-gradient(135deg,var(--principal),var(--principal2))">?</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(16,185,129,0.15)">⭐</div>
+          <div class="stat-value" id="pri-stat-overall" style="color:var(--principal2)">0.0</div>
+          <div class="stat-label">Overall Rating</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(37,99,235,0.15)">🧑‍🏫</div>
+          <div class="stat-value" id="pri-stat-teachers" style="color:var(--teacher2)">0</div>
+          <div class="stat-label">Teachers</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(124,58,237,0.15)">🎓</div>
+          <div class="stat-value" id="pri-stat-students" style="color:var(--student2)">0</div>
+          <div class="stat-label">Students</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(245,158,11,0.15)">📝</div>
+          <div class="stat-value" id="pri-stat-reviews" style="color:var(--gold)">0</div>
+          <div class="stat-label">Total Reviews</div>
+        </div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header"><h3>🏆 Teacher Performance</h3></div>
+        <div class="data-card-body">
+          <table class="data-table">
+            <thead><tr><th>Teacher</th><th>Subject</th><th>Dept</th><th>Reviews</th><th>Avg Rating</th></tr></thead>
+            <tbody id="pri-teacher-perf-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="pri-sec-teacher-reviews" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header">
+          <h3>🧑‍🏫 Teacher Reviews of You <span class="badge badge-green" style="margin-left:8px">Anonymous</span></h3>
+        </div>
+        <div class="data-card-body">
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Overall</th><th>Suggestions</th><th>View</th></tr></thead>
+            <tbody id="pri-tch-reviews-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="pri-sec-student-reviews" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header">
+          <h3>🎓 All Student Reviews <span class="badge badge-purple" style="margin-left:8px">Identity Hidden</span></h3>
+        </div>
+        <div class="data-card-body">
+          <table class="data-table">
+            <thead><tr><th>Teacher</th><th>Subject</th><th>Overall</th><th>Date</th><th>View</th></tr></thead>
+            <tbody id="pri-student-reviews-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="pri-sec-analytics" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header"><h3>📊 Institution Analytics</h3></div>
+        <div class="data-card-body" style="padding:20px" id="pri-analytics-content"></div>
+      </div>
+    </div>
+
+    <div id="pri-sec-profile" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header"><h3>👤 Principal Profile</h3></div>
+        <div class="data-card-body" style="padding:24px">
+          <div class="rd-meta-grid" id="pri-profile-grid"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="admin-page" class="hidden app-layout role-admin">
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <img src="IMG.jpg" alt="Logo" class="sidebar-brand-logo">
+        <div>FEED<span style="color:var(--admin2)">HIVE</span></div>
+      </div>
+      <div class="sidebar-role-pill" style="color:var(--admin2)"><div class="role-dot" style="background:var(--admin);box-shadow:0 0 6px var(--admin)"></div>Admin Portal</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Menu</div>
+      <div class="sidebar-item active" onclick="showAdminSection('dashboard',this)"><span class="si-icon">🏠</span>Dashboard</div>
+      <div class="sidebar-item" onclick="showAdminSection('students',this)"><span class="si-icon">🎓</span>Students</div>
+      <div class="sidebar-item" onclick="showAdminSection('teachers',this)"><span class="si-icon">🧑‍🏫</span>Teachers</div>
+      <div class="sidebar-item" onclick="showAdminSection('reviews',this)"><span class="si-icon">📋</span>All Reviews</div>
+      <div class="sidebar-item" onclick="showAdminSection('analytics',this)"><span class="si-icon">📊</span>Analytics</div>
+      <div class="sidebar-section-label" style="margin-top:8px">Management</div>
+      <div class="sidebar-item" onclick="showAdminSection('add-user',this)"><span class="si-icon">➕</span>Add User</div>
+      <div class="sidebar-item" onclick="showAdminSection('edit-user',this)"><span class="si-icon">✏️</span>Edit User</div>
+      <div class="sidebar-item" onclick="showAdminSection('courses',this)"><span class="si-icon">📚</span>Courses</div>
+      <div class="sidebar-item" onclick="showAdminSection('questions',this)"><span class="si-icon">❓</span>Edit Questions</div>
+      <div class="sidebar-item" onclick="showAdminSection('form-builder',this)"><span class="si-icon">📝</span>Form Builder</div>
+      <div class="sidebar-item" onclick="showAdminSection('custom-responses',this)"><span class="si-icon">📥</span>Form Responses</div>
+      <div class="sidebar-item" onclick="showAdminSection('settings',this)"><span class="si-icon">⚙️</span>System Settings</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="adm-sidebar-av" style="background:linear-gradient(135deg,var(--admin),var(--admin2))">?</div>
+        <div>
+          <div class="sidebar-user-name" id="adm-sidebar-name">—</div>
+          <div class="sidebar-user-role">Administrator</div>
+        </div>
+      </div>
+      <button class="sidebar-logout" onclick="logout()">🚪 Logout</button>
+    </div>
+  </aside>
+  <main class="main-content">
+    <div class="topbar">
+      <button class="sidebar-toggle-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <div class="topbar-title">
+        <h2 id="adm-topbar-title">Admin Dashboard</h2>
+        <p>Full system control</p>
+      </div>
+    </div>
+
+    <div id="adm-sec-dashboard" class="page-section active">
+      <div class="welcome-card" style="background:linear-gradient(135deg,rgba(239,68,68,0.15),rgba(239,68,68,0.05));border-color:rgba(239,68,68,0.2)">
+        <div class="wc-left">
+          <h2>Welcome, <span id="adm-wc-name">Admin</span>! ⚙️</h2>
+          <p>System-wide overview</p>
+        </div>
+        <div class="wc-avatar" id="adm-wc-av" style="background:linear-gradient(135deg,var(--admin),var(--admin2))">?</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-icon" style="background:rgba(124,58,237,0.15)">🎓</div><div class="stat-value" id="adm-stat-students" style="color:var(--student2)">0</div><div class="stat-label">Students</div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:rgba(37,99,235,0.15)">🧑‍🏫</div><div class="stat-value" id="adm-stat-teachers" style="color:var(--teacher2)">0</div><div class="stat-label">Teachers</div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:rgba(239,68,68,0.15)">📝</div><div class="stat-value" id="adm-stat-reviews" style="color:var(--admin2)">0</div><div class="stat-label">Total Reviews</div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:rgba(245,158,11,0.15)">⭐</div><div class="stat-value" id="adm-stat-avg" style="color:var(--gold)">0.0</div><div class="stat-label">Avg. Rating</div></div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header"><h3>🏆 Teacher Performance Summary</h3></div>
+        <div class="data-card-body">
+          <table class="data-table">
+            <thead><tr><th>Teacher</th><th>Subject</th><th>Dept</th><th>Reviews</th><th>Avg Rating</th><th>Actions</th></tr></thead>
+            <tbody id="adm-teacher-summary"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="adm-sec-students" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header">
+          <h3>🎓 All Students</h3>
+          <div class="search-box"><span class="search-icon">🔍</span><input class="search-input" id="adm-student-search" placeholder="Search…" oninput="renderAdminStudents()"></div>
+        </div>
+        <div class="data-card-body" id="adm-students-list"></div>
+      </div>
+    </div>
+
+    <div id="adm-sec-teachers" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header">
+          <h3>🧑‍🏫 All Teachers</h3>
+          <div class="search-box"><span class="search-icon">🔍</span><input class="search-input" id="adm-teacher-search" placeholder="Search…" oninput="renderAdminTeachers()"></div>
+        </div>
+        <div class="data-card-body" id="adm-teachers-list"></div>
+      </div>
+    </div>
+
+    <div id="adm-sec-reviews" class="page-section">
+      <div class="data-card" style="margin-bottom:20px">
+        <div class="data-card-header"><h3>🎓 Student → Teacher Reviews</h3></div>
+        <div class="data-card-body">
+          <table class="data-table">
+            <thead><tr><th>Student</th><th>Teacher</th><th>Overall</th><th>Date</th><th>View</th></tr></thead>
+            <tbody id="adm-all-student-reviews"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-header"><h3>🧑‍🏫 Teacher → Principal Reviews</h3></div>
+        <div class="data-card-body">
+          <table class="data-table">
+            <thead><tr><th>Teacher</th><th>Subject</th><th>Overall</th><th>Date</th><th>View</th></tr></thead>
+            <tbody id="adm-all-teacher-reviews"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="adm-sec-analytics" class="page-section">
+      <div class="data-card">
+        <div class="data-card-header"><h3>📊 System Analytics</h3></div>
+        <div class="data-card-body" style="padding:20px" id="adm-analytics-content"></div>
+      </div>
+    </div>
+
+    <div id="adm-sec-add-user" class="page-section">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="data-card">
+          <div class="data-card-header"><h3 style="color:var(--student2)">➕ Add Student</h3></div>
+          <div class="data-card-body" style="padding:20px">
+            <div class="form-grid-2">
+              <div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" id="ns-name" placeholder="e.g. Priya Gupta"></div>
+              <div class="form-group"><label class="form-label">Username *</label><input class="form-input" id="ns-username" placeholder="e.g. priya2024"></div>
+              <div class="form-group"><label class="form-label">Password *</label><input class="form-input" type="password" id="ns-password" placeholder="Min 6 chars"></div>
+              <div class="form-group"><label class="form-label">Roll Number</label><input class="form-input" id="ns-roll" placeholder="e.g. CS2024003"></div>
+              <div class="form-group"><label class="form-label">Class/Section</label><input class="form-input" id="ns-class" placeholder="e.g. B.Tech CS-B"></div>
+              <div class="form-group"><label class="form-label">Semester</label><input class="form-input" id="ns-semester" placeholder="e.g. 3rd"></div>
+              <div class="form-group"><label class="form-label">Department</label><input class="form-input" id="ns-dept" placeholder="e.g. Computer Science"></div>
+              <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" id="ns-email" placeholder="priya@college.edu"></div>
+              <div class="form-group form-full"><label class="form-label">Phone</label><input class="form-input" id="ns-phone" placeholder="9876543212"></div>
+            </div>
+            <div id="ns-msg"></div>
+            <button class="btn btn-primary" onclick="createUser('student')" style="width:100%">Create Student →</button>
+          </div>
+        </div>
+        <div class="data-card">
+          <div class="data-card-header"><h3 style="color:var(--teacher2)">➕ Add Teacher</h3></div>
+          <div class="data-card-body" style="padding:20px">
+            <div class="form-grid-2">
+              <div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" id="nt-name" placeholder="e.g. Dr. Anita Singh"></div>
+              <div class="form-group"><label class="form-label">Username *</label><input class="form-input" id="nt-username" placeholder="e.g. anita_t"></div>
+              <div class="form-group"><label class="form-label">Password *</label><input class="form-input" type="password" id="nt-password" placeholder="Min 6 chars"></div>
+              <div class="form-group"><label class="form-label">Employee ID</label><input class="form-input" id="nt-empid" placeholder="e.g. TCH003"></div>
+              <div class="form-group"><label class="form-label">Course</label><input class="form-input" id="nt-course" placeholder="e.g. B.Tech"></div>
+              <div class="form-group"><label class="form-label">Subject</label><input class="form-input" id="nt-subject" placeholder="e.g. Physics"></div>
+              <div class="form-group"><label class="form-label">Department</label><input class="form-input" id="nt-dept" placeholder="e.g. Applied Sciences"></div>
+              <div class="form-group form-full"><label class="form-label">Email</label><input class="form-input" type="email" id="nt-email" placeholder="anita@college.edu"></div>
+            </div>
+            <div id="nt-msg"></div>
+            <button class="btn" onclick="createUser('teacher')" style="background:linear-gradient(135deg,var(--teacher),var(--teacher2));color:#fff;width:100%">Create Teacher →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="adm-sec-questions" class="page-section">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="data-card">
+          <div class="data-card-header">
+            <h3 style="color:var(--student2)">🎓 Student Review Questions</h3>
+            <button class="btn btn-sm btn-primary" onclick="saveQuestions('student')">💾 Save</button>
+          </div>
+          <div class="data-card-body" style="padding:16px">
+            <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px">These are the star-rating categories shown when students review teachers. Drag to reorder.</p>
+            <div id="adm-student-questions-list"></div>
+            <button class="q-add-btn" onclick="addQuestion('student')">＋ Add Question</button>
+          </div>
+        </div>
+        <div class="data-card">
+          <div class="data-card-header">
+            <h3 style="color:var(--teacher2)">🧑‍🏫 Teacher Review Questions</h3>
+            <button class="btn btn-sm" onclick="saveQuestions('teacher')" style="background:linear-gradient(135deg,var(--teacher),var(--teacher2));color:#fff;font-size:12px;padding:6px 14px">💾 Save</button>
+          </div>
+          <div class="data-card-body" style="padding:16px">
+            <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px">These are the star-rating categories shown when teachers review the principal.</p>
+            <div id="adm-teacher-questions-list"></div>
+            <button class="q-add-btn" onclick="addQuestion('teacher')">＋ Add Question</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="adm-sec-form-builder" class="page-section">
+      <div class="data-card" style="margin-bottom:20px">
+        <div class="data-card-header">
+          <h3>📝 My Custom Forms</h3>
+          <button class="btn btn-primary btn-sm" onclick="openNewFormModal()">＋ Create New Form</button>
+        </div>
+        <div class="data-card-body">
+          <table class="data-table">
+            <thead><tr><th>Form Title</th><th>Fields</th><th>Responses</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody id="adm-forms-list"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="adm-sec-custom-responses" class="page-section">
+      <div class="data-card" style="margin-bottom:16px">
+        <div class="data-card-header">
+          <h3>📥 Custom Form Responses</h3>
+          <select class="form-select" id="adm-resp-form-filter" style="width:220px;padding:7px 10px;font-size:13px" onchange="renderCustomResponses()">
+            <option value="">— All Forms —</option>
+          </select>
+        </div>
+        <div class="data-card-body" id="adm-custom-responses-list" style="padding:0"></div>
+      </div>
+    </div>
+
+    <div id="adm-sec-edit-user" class="page-section">
+      <div class="data-card" style="margin-bottom:20px">
+        <div class="data-card-header">
+          <h3>✏️ Edit / Reset User</h3>
+          <div class="search-box"><span class="search-icon">🔍</span><input class="search-input" id="adm-edit-search" placeholder="Search name or username…" oninput="renderEditUserList()"></div>
+        </div>
+        <div class="data-card-body" id="adm-edit-user-list"></div>
+      </div>
+    </div>
+
+    <div id="adm-sec-courses" class="page-section">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="data-card">
+          <div class="data-card-header">
+            <h3 style="color:var(--student2)">📚 Manage Courses</h3>
+            <button class="btn btn-sm btn-primary" onclick="addCourse()">➕ Add Course</button>
+          </div>
+          <div class="data-card-body" style="padding:16px">
+            <div id="adm-courses-list"></div>
+          </div>
+        </div>
+        <div class="data-card">
+          <div class="data-card-header"><h3 style="color:var(--teacher2)">🗂 Teacher–Course Assignments</h3></div>
+          <div class="data-card-body">
+            <table class="data-table">
+              <thead><tr><th>Teacher</th><th>Subject</th><th>Course</th><th>Dept</th></tr></thead>
+              <tbody id="adm-course-assign-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="adm-sec-settings" class="page-section">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="data-card">
+          <div class="data-card-header"><h3>⚙️ Platform Settings</h3></div>
+          <div class="data-card-body" style="padding:20px">
+            <div class="form-group">
+              <label class="form-label">Institution Name</label>
+              <input class="form-input" id="sett-inst-name" placeholder="e.g. ABC College of Engineering">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact Email</label>
+              <input class="form-input" type="email" id="sett-email" placeholder="admin@college.edu">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Academic Year</label>
+              <input class="form-input" id="sett-year" placeholder="e.g. 2025–2026">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Allow Anonymous Reviews</label>
+              <select class="form-select" id="sett-anon">
+                <option value="yes">Yes — students may choose anonymous</option>
+                <option value="forced">Forced — always anonymous</option>
+                <option value="no">No — identity always visible to admin</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" style="width:100%" onclick="savePlatformSettings()">💾 Save Settings</button>
+            <div id="sett-msg" style="margin-top:10px"></div>
+          </div>
+        </div>
+        <div class="data-card">
+          <div class="data-card-header"><h3>🗑 Data Management</h3></div>
+          <div class="data-card-body" style="padding:20px">
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;line-height:1.6">Danger zone — these actions are permanent and cannot be undone.</p>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <button class="btn btn-danger" style="width:100%;justify-content:center" onclick="confirmClearReviews()">🗑 Clear All Student Reviews</button>
+              <button class="btn btn-danger" style="width:100%;justify-content:center" onclick="confirmClearTeacherReviews()">🗑 Clear All Teacher Reviews</button>
+              <button class="btn btn-danger" style="width:100%;justify-content:center" onclick="confirmResetDB()">⚠️ Full Database Reset</button>
+            </div>
+            <div id="data-mgmt-msg" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="data-card" style="margin-top:20px">
+        <div class="data-card-header"><h3>📤 Export Data</h3></div>
+        <div class="data-card-body" style="padding:20px;display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn btn-outline" onclick="exportData('students')">📥 Export Students (JSON)</button>
+          <button class="btn btn-outline" onclick="exportData('teachers')">📥 Export Teachers (JSON)</button>
+          <button class="btn btn-outline" onclick="exportData('reviews')">📥 Export Reviews (JSON)</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="modal-overlay" class="modal-overlay hidden" onclick="closeModal(event)">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script>
+const STUDENT_CATS = [
+  "Subject Knowledge","Teaching Methodology","Communication Skills",
+  "Behaviour & Respectfulness","Availability for Doubts","Punctuality",
+  "Fairness in Evaluation","Use of Practical Examples",
+  "Classroom Engagement","Overall Satisfaction"
+];
+const TEACHER_CATS = [
+  "Leadership & Vision","Communication & Transparency","Support for Faculty",
+  "Fairness & Equality","Decision-Making Ability","Conflict Resolution",
+  "Resource Allocation","Professional Development Support",
+  "Responsiveness to Concerns","Overall Satisfaction"
+];
+
+const SEED_USERS = [
+  {username:"student1",password:"pass123",role:"student",name:"Ruhi Rani Khatun",rollNo:"CS2021001",class:"B.Tech CS-A",semester:"5th",department:"Computer Science",email:"ruhi@college.edu",phone:"9876543210"},
+  {username:"student2",password:"pass123",role:"student",name:"Arjun Sharma",rollNo:"CS2021002",class:"B.Tech CS-B",semester:"5th",department:"Computer Science",email:"arjun@college.edu",phone:"9876543211"},
+  {username:"teacher1",password:"pass123",role:"teacher",name:"Dr. Priya Sharma",subject:"Computer Science",course:"B.Tech",department:"CS & IT",email:"priya@college.edu",employeeId:"TCH001"},
+  {username:"teacher2",password:"pass123",role:"teacher",name:"Prof. Ramesh Kumar",subject:"Mathematics",course:"B.Tech",department:"Applied Sciences",email:"ramesh@college.edu",employeeId:"TCH002"},
+  {username:"teacher3",password:"pass123",role:"teacher",name:"Ms. Anita Verma",subject:"Physics",course:"B.Sc",department:"Applied Sciences",email:"anita@college.edu",employeeId:"TCH003"},
+  {username:"principal1",password:"pass123",role:"principal",name:"Dr. S.K. Gupta",email:"principal@college.edu"},
+  {username:"admin1",password:"pass123",role:"admin",name:"System Administrator",email:"admin@college.edu"}
+];
+
+let currentUser = null;
+
+const SUPABASE_URL = "https://yugcvigftrwtzethwhrq.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1Z2N2aWdmdHJ3dHpldGh3aHJxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5NTc1NDEsImV4cCI6MjEwMDUzMzU0MX0.jgMOWOhDfl3Yj7QeSt-sMSvl02rMOJQEaiZP0F5hkA0";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const STORE_TABLE = {
+  users: "users",
+  FEEDHIVEs: "feedhives",
+  teacherReviews: "teacher_reviews",
+  settings: "settings",
+  customForms: "custom_forms",
+  customResponses: "custom_responses"
+};
+
+async function dbGetAll(store){
+  const table = STORE_TABLE[store];
+  const { data, error } = await sb.from(table).select("*");
+  if(error){ console.error(`dbGetAll(${store}):`, error.message||error, "| code:",error.code, "| details:",error.details, "| hint:",error.hint); throw error; }
+  if(store === "settings") return data.map(r=>({key:r.key, value:r.value}));
+  return data.map(r=>r.payload);
+}
+async function dbPut(store, obj){
+  const table = STORE_TABLE[store];
+  let row;
+  if(store === "users")        row = { username: obj.username, payload: obj };
+  else if(store === "settings") row = { key: obj.key, value: obj.value };
+  else                          row = { id: obj.id, payload: obj };
+  const { error } = await sb.from(table).upsert(row);
+  if(error){ console.error(`dbPut(${store}):`, error.message||error, "| code:",error.code, "| details:",error.details, "| hint:",error.hint); throw error; }
+}
+async function dbAdd(store, obj){
+  const table = STORE_TABLE[store];
+  const { data, error } = await sb.from(table).insert({ payload: obj }).select().single();
+  if(error){ console.error(`dbAdd(${store}):`, error.message||error, "| code:",error.code, "| details:",error.details, "| hint:",error.hint); throw error; }
+  obj.id = data.id;
+  await sb.from(table).update({ payload: obj }).eq("id", data.id);
+  return data.id;
+}
+async function dbDelete(store, key){
+  const table = STORE_TABLE[store];
+  const col = store === "users" ? "username" : (store === "settings" ? "key" : "id");
+  const { error } = await sb.from(table).delete().eq(col, key);
+  if(error){ console.error(`dbDelete(${store}):`, error.message||error, "| code:",error.code, "| details:",error.details, "| hint:",error.hint); throw error; }
+}
+
+async function seedIfEmpty(){
+  const ex = await dbGetAll("users");
+  if(ex.length===0) for(const u of SEED_USERS) await dbPut("users",u);
+}
+
+function toast(msg, type="info", duration=3000){
+  const el = document.createElement("div");
+  el.className = `toast toast-${type}`;
+  const icons = {success:"✅",error:"❌",info:"💡"};
+  el.innerHTML = `<span>${icons[type]||"💡"}</span><span>${msg}</span>`;
+  document.getElementById("toast-container").appendChild(el);
+  setTimeout(()=>el.remove(), duration);
+}
+
+function showPage(p){
+  ["landing-page","login-page","student-page","teacher-page","principal-page","admin-page"]
+    .forEach(id=>document.getElementById(id).classList.add("hidden"));
+  document.getElementById(p+"-page").classList.remove("hidden");
+  closeNavMenu();
+  closeSidebar();
+  window.scrollTo(0,0);
+}
+
+function toggleNavMenu(){
+  const menu = document.getElementById("landing-nav-links");
+  const btn = document.getElementById("nav-hamburger-btn");
+  const overlay = document.getElementById("nav-mobile-overlay");
+  const isOpen = menu.classList.toggle("open");
+  btn.classList.toggle("open", isOpen);
+  if(overlay) overlay.classList.toggle("open", isOpen);
+  document.body.style.overflow = isOpen ? "hidden" : "";
+}
+
+function closeNavMenu(){
+  const menu = document.getElementById("landing-nav-links");
+  const btn = document.getElementById("nav-hamburger-btn");
+  const overlay = document.getElementById("nav-mobile-overlay");
+  if(menu) menu.classList.remove("open");
+  if(btn) btn.classList.remove("open");
+  if(overlay) overlay.classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+function selectLoginRole(role){
+  document.querySelectorAll(".lrt-btn").forEach(b=>b.classList.toggle("active", b.dataset.role===role));
+  document.querySelectorAll(".login-card").forEach(c=>c.classList.toggle("lc-active", c.classList.contains(`lc-${role}`)));
+}
+
+document.addEventListener("keydown", function(e){
+  if((e.ctrlKey || e.metaKey) && e.altKey && e.code==="KeyA"){
+    e.preventDefault();
+    const unlocked = document.body.classList.toggle("admin-unlocked");
+    toast(unlocked ? "Admin login revealed" : "Admin login hidden", "info");
+  }
+});
+
+function toggleSidebar(){
+  document.querySelectorAll(".sidebar").forEach(s=>{
+    if(!s.closest(".hidden")) s.classList.toggle("open");
+  });
+  let overlay = document.getElementById("sidebar-overlay");
+  if(overlay) overlay.classList.toggle("open");
+}
+
+function closeSidebar(){
+  document.querySelectorAll(".sidebar").forEach(s=>s.classList.remove("open"));
+  let overlay = document.getElementById("sidebar-overlay");
+  if(overlay) overlay.classList.remove("open");
+}
+
+function togglePw(id, btn){
+  const el = document.getElementById(id);
+  if(el.type==="password"){ el.type="text"; btn.textContent="🙈"; }
+  else { el.type="password"; btn.textContent="👁"; }
+}
+
+async function handleRoleLogin(role){
+  const map = {student:{e:"s-email",p:"s-pass"},teacher:{e:"t-email",p:"t-pass"},principal:{e:"p-email",p:"p-pass"},admin:{e:"a-email",p:"a-pass"}};
+  const m = map[role];
+  const email = document.getElementById(m.e).value.trim();
+  const pass  = document.getElementById(m.p).value;
+  const errEl = document.getElementById(`lc-err-${role}`);
+  errEl.classList.add("hidden");
+
+  if(!email||!pass){ errEl.textContent="Please enter username and password."; errEl.classList.remove("hidden"); return; }
+
+  const users = await dbGetAll("users");
+  const user  = users.find(u=>u.username===email && u.password===pass && u.role===role);
+
+  if(!user){ errEl.textContent="Invalid credentials. Check your username and password."; errEl.classList.remove("hidden"); return; }
+
+  currentUser = user;
+  sessionStorage.setItem("currentUser", JSON.stringify(user));
+  toast(`Welcome back, ${user.name}!`, "success");
+
+  if(role==="student")    { await loadStudentDashboard(user); showPage("student"); }
+  else if(role==="teacher"){ await loadTeacherDashboard(user); showPage("teacher"); }
+  else if(role==="principal"){ await loadPrincipalDashboard(user); showPage("principal"); }
+  else if(role==="admin") { await loadAdminDashboard(user); showPage("admin"); }
+}
+
+function logout(){
+  currentUser=null;
+  sessionStorage.removeItem("currentUser");
+  toast("Logged out successfully","info");
+  showPage("landing");
+}
+
+function initParticles(){
+  const c = document.getElementById("particles-container");
+  const colors = ["rgba(124,58,237,0.4)","rgba(37,99,235,0.3)","rgba(16,185,129,0.25)","rgba(168,85,247,0.35)"];
+  for(let i=0;i<18;i++){
+    const p = document.createElement("div");
+    p.className="particle";
+    const s = Math.random()*3+2;
+    p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}vw;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${Math.random()*20+15}s;animation-delay:${Math.random()*10}s`;
+    c.appendChild(p);
+  }
+}
+
+function starsHtml(n,big=false){
+  const sz = big?"20px":"14px";
+  return `<span style="color:#f59e0b;font-size:${sz}">${"★".repeat(n)}${"☆".repeat(5-n)}</span>`;
+}
+function buildStarRow(name){
+  let h='<div class="stars-row">';
+  for(let i=5;i>=1;i--) h+=`<input type="radio" id="${name}_${i}" name="${name}" value="${i}"><label for="${name}_${i}">★</label>`;
+  return h+'</div>';
+}
+function buildRatingQuestions(containerId, cats, prefix){
+  const el=document.getElementById(containerId);
+  el.innerHTML="";
+  cats.forEach((label,i)=>{
+    const b=document.createElement("div");
+    b.className="rating-block";
+    b.innerHTML=`<span class="rating-q-label">${label}</span>${buildStarRow(prefix+"_"+i)}`;
+    el.appendChild(b);
+  });
+}
+function getRating(name){ const s=document.querySelector(`input[name="${name}"]:checked`); return s?parseInt(s.value):0; }
+function v(id){ return (document.getElementById(id)||{}).value?.trim()||""; }
+function setMsg(id,html){ const e=document.getElementById(id); if(e) e.innerHTML=html; }
+function emptyRow(cols,msg){ return `<tr class="empty-row"><td colspan="${cols}" style="text-align:center;color:var(--text-muted);padding:32px">${msg}</td></tr>`; }
+
+function activateSection(pagePrefix, sectionId, navItem){
+  document.querySelectorAll(`#${pagePrefix} .page-section`).forEach(s=>s.classList.remove("active"));
+  document.getElementById(sectionId).classList.add("active");
+  if(navItem){
+    document.querySelectorAll(`#${pagePrefix} .sidebar-item`).forEach(i=>i.classList.remove("active"));
+    navItem.classList.add("active");
+  }
+}
+function showStudentSection(sec, el){ activateSection("student-page",`std-sec-${sec}`,el); updateTopbar("std",sec); }
+function showTeacherSection(sec, el){
+  activateSection("teacher-page",`tch-sec-${sec}`,el);
+  updateTopbar("tch",sec);
+  if(sec==="reviews") renderTeacherReceivedReviews(currentUser);
+  if(sec==="analytics") renderTeacherAnalytics(currentUser);
+}
+function showPrincipalSection(sec, el){
+  activateSection("principal-page",`pri-sec-${sec}`,el);
+  updateTopbar("pri",sec);
+  if(sec==="teacher-reviews") renderPrincipalTeacherReviews();
+  if(sec==="student-reviews") renderPrincipalFEEDHIVEs();
+  if(sec==="analytics") renderPrincipalAnalytics();
+}
+function showAdminSection(sec, el){
+  activateSection("admin-page",`adm-sec-${sec}`,el);
+  updateTopbar("adm",sec);
+  if(sec==="students") renderAdminStudents();
+  if(sec==="teachers") renderAdminTeachers();
+  if(sec==="reviews") renderAdminAllReviews();
+  if(sec==="analytics") renderAdminAnalytics();
+  if(sec==="edit-user") renderEditUserList();
+  if(sec==="courses") renderCoursesSection();
+  if(sec==="settings") loadPlatformSettingsForm();
+}
+const SECTION_TITLES = {
+  dashboard:"Dashboard",submit:"Submit Review",history:"Review History",profile:"My Profile",
+  reviews:"Student Reviews","teacher-reviews":"Teacher Reviews","student-reviews":"Student Reviews",
+  analytics:"Analytics","add-user":"Add User","edit-user":"Edit User",students:"Manage Students",teachers:"Manage Teachers",
+  courses:"Course Management",settings:"System Settings","form-builder":"Form Builder","custom-responses":"Form Responses",questions:"Edit Questions"
+};
+function updateTopbar(pfx, sec){
+  const t=document.getElementById(`${pfx}-topbar-title`);
+  if(t) t.textContent = SECTION_TITLES[sec]||sec;
+}
+
+async function loadStudentDashboard(user){
+  document.getElementById("std-sidebar-av").textContent = user.name[0].toUpperCase();
+  document.getElementById("std-sidebar-name").textContent = user.name;
+  document.getElementById("std-wc-name").textContent = user.name.split(" ")[0];
+  document.getElementById("std-wc-av").textContent = user.name[0].toUpperCase();
+  document.getElementById("std-chip-course").textContent = "📚 "+( user.class||"N/A");
+  document.getElementById("std-chip-sem").textContent = "📅 Sem "+(user.semester||"N/A");
+  document.getElementById("std-chip-dept").textContent = "🏛 "+(user.department||"N/A");
+
+  const [users, studentRevs] = await Promise.all([dbGetAll("users"), dbGetAll("FEEDHIVEs")]);
+  const teachers = users.filter(u=>u.role==="teacher");
+  const myRevs = studentRevs.filter(r=>r.studentUsername===user.username);
+  const reviewedTeachers = [...new Set(myRevs.map(r=>r.teacherUsername))];
+  const pendingCount = teachers.filter(t=>!reviewedTeachers.includes(t.username)).length;
+
+  document.getElementById("std-stat-submitted").textContent = myRevs.length;
+  document.getElementById("std-stat-pending").textContent = pendingCount;
+  document.getElementById("std-stat-teachers").textContent = teachers.length;
+
+  const tbody = document.getElementById("std-recent-reviews");
+  if(!myRevs.length){ tbody.innerHTML=emptyRow(4,"No reviews submitted yet."); }
+  else {
+    tbody.innerHTML = myRevs.slice(-3).reverse().map(r=>`
+      <tr>
+        <td>${r.teacherName}</td>
+        <td><span class="badge badge-blue">${r.teacherSubject||"—"}</span></td>
+        <td>${starsHtml(r.ratings["Overall Satisfaction"])} ${r.ratings["Overall Satisfaction"]}/5</td>
+        <td>${r.date}</td>
+      </tr>`).join("");
+  }
+
+  window._allTeachers = teachers;
+  const courses = [...new Set(teachers.map(t=>t.course||t.department||"General"))];
+  const courseSel = document.getElementById("std-course-sel");
+  courseSel.innerHTML='<option value="">— Choose a course —</option>';
+  courses.forEach(c=>{
+    const o=document.createElement("option");
+    o.value=c; o.textContent=c;
+    courseSel.appendChild(o);
+  });
+  document.getElementById("std-subject-group").classList.add("hidden");
+  document.getElementById("std-teacher-group").classList.add("hidden");
+
+  const pg = document.getElementById("std-profile-grid");
+  pg.innerHTML=metaItem("Full Name",user.name)+metaItem("Username",user.username)+metaItem("Email",user.email||"—")+metaItem("Roll No",user.rollNo||"—")+metaItem("Class",user.class||"—")+metaItem("Semester",user.semester||"—")+metaItem("Department",user.department||"—")+metaItem("Phone",user.phone||"—");
+
+  renderStudentHistory(user, studentRevs);
+}
+
+function metaItem(key,val){
+  return `<div class="rd-meta-item"><div class="rd-key">${key}</div><div class="rd-val">${val}</div></div>`;
+}
+
+function renderStudentHistory(user, revs){
+  const tbody=document.getElementById("std-history-body");
+  if(!revs) { tbody.innerHTML=emptyRow(5,"Loading…"); return; }
+  const myRevs=revs.filter(r=>r.studentUsername===user.username).slice().reverse();
+  if(!myRevs.length){ tbody.innerHTML=emptyRow(5,"No reviews submitted yet."); return; }
+  tbody.innerHTML=myRevs.map(r=>`<tr>
+    <td>${r.teacherName}</td>
+    <td><span class="badge badge-blue">${r.teacherSubject||"—"}</span></td>
+    <td>${starsHtml(r.ratings["Overall Satisfaction"])} ${r.ratings["Overall Satisfaction"]}/5</td>
+    <td>${r.date}</td>
+    <td><button class="btn btn-xs btn-outline" onclick="showReviewModal(${r.id},'student')">View</button></td>
+  </tr>`).join("");
+}
+
+function onCourseSelect(){
+  const course = document.getElementById("std-course-sel").value;
+  const subjectGroup = document.getElementById("std-subject-group");
+  const teacherGroup = document.getElementById("std-teacher-group");
+  const body = document.getElementById("std-review-form-body");
+  const footer = document.getElementById("std-form-footer");
+  body.classList.add("hidden"); footer.style.display="none";
+  teacherGroup.classList.add("hidden");
+  const subjectSel = document.getElementById("std-subject-sel");
+  subjectSel.innerHTML='<option value="">— Choose a subject —</option>';
+  if(!course){ subjectGroup.classList.add("hidden"); return; }
+  const teachers = (window._allTeachers||[]).filter(t=>(t.course||t.department||"General")===course);
+  const subjects = [...new Set(teachers.map(t=>t.subject||"General"))];
+  subjects.forEach(s=>{ const o=document.createElement("option"); o.value=s; o.textContent=s; subjectSel.appendChild(o); });
+  subjectGroup.classList.remove("hidden");
+  updateStepIndicator(2);
+}
+
+function onSubjectSelect(){
+  const course = document.getElementById("std-course-sel").value;
+  const subject = document.getElementById("std-subject-sel").value;
+  const teacherGroup = document.getElementById("std-teacher-group");
+  const body = document.getElementById("std-review-form-body");
+  const footer = document.getElementById("std-form-footer");
+  body.classList.add("hidden"); footer.style.display="none";
+  const teacherSel = document.getElementById("std-teacher-sel");
+  teacherSel.innerHTML='<option value="">— Choose a teacher —</option>';
+  if(!subject){ teacherGroup.classList.add("hidden"); return; }
+  const teachers = (window._allTeachers||[]).filter(t=>(t.course||t.department||"General")===course && (t.subject||"General")===subject);
+  teachers.forEach(t=>{ const o=document.createElement("option"); o.value=t.username; o.textContent=t.name; teacherSel.appendChild(o); });
+  teacherGroup.classList.remove("hidden");
+  updateStepIndicator(3);
+}
+
+function onTeacherSelect(){
+  const sel=document.getElementById("std-teacher-sel");
+  const body=document.getElementById("std-review-form-body");
+  const footer=document.getElementById("std-form-footer");
+  if(!sel.value){ body.classList.add("hidden"); footer.style.display="none"; return; }
+  body.classList.remove("hidden");
+  footer.style.display="flex";
+  buildRatingQuestions("std-rating-questions",STUDENT_CATS,"sr");
+}
+
+function updateStepIndicator(active){
+  [1,2,3].forEach(n=>{
+    const el=document.getElementById("step-ind-"+n);
+    if(!el) return;
+    el.classList.remove("active","done");
+    if(n<active) el.classList.add("done");
+    else if(n===active) el.classList.add("active");
+  });
+}
+
+async function submitFEEDHIVE(){
+  if(!currentUser) return;
+  const teacherUsername = v("std-teacher-sel")||document.getElementById("std-teacher-sel").value;
+  if(!teacherUsername){ toast("Please select a teacher","error"); return; }
+
+  const ratings={};
+  let ok=true;
+  STUDENT_CATS.forEach((label,i)=>{ const val=getRating("sr_"+i); if(!val) ok=false; ratings[label]=val; });
+  if(!ok){ toast("Please rate all categories","error"); return; }
+
+  const users = await dbGetAll("users");
+  const tObj = users.find(u=>u.username===teacherUsername)||{};
+
+  const review = {
+    studentUsername:currentUser.username,
+    teacherUsername,
+    studentName: currentUser.name,
+    studentRollNo: currentUser.rollNo||"—",
+    teacherName: tObj.name||teacherUsername,
+    teacherSubject: tObj.subject||"—",
+    teacherDept: tObj.department||"—",
+    teacherEmail: tObj.email||"—",
+    teacherEmpId: tObj.employeeId||"—",
+    ratings,
+    liked:    document.getElementById("std-liked").value.trim(),
+    improve:  document.getElementById("std-improve").value.trim(),
+    anonymous: document.getElementById("std-anon-check").checked,
+    date: new Date().toLocaleDateString("en-IN"),
+    timestamp: Date.now()
+  };
+
+  await dbAdd("FEEDHIVEs", review);
+  toast("Review submitted successfully! 🎉","success");
+  resetStudentForm();
+  const revs = await dbGetAll("FEEDHIVEs");
+  renderStudentHistory(currentUser, revs);
+  await loadStudentDashboard(currentUser);
+  showStudentSection("dashboard", document.querySelector("#student-page .sidebar-item"));
+}
+
+function resetStudentForm(){
+  document.getElementById("std-course-sel").value="";
+  document.getElementById("std-subject-sel").innerHTML='<option value="">— Choose a subject —</option>';
+  document.getElementById("std-teacher-sel").value="";
+  document.getElementById("std-subject-group").classList.add("hidden");
+  document.getElementById("std-teacher-group").classList.add("hidden");
+  document.getElementById("std-review-form-body").classList.add("hidden");
+  document.getElementById("std-form-footer").style.display="none";
+  document.getElementById("std-liked").value="";
+  document.getElementById("std-improve").value="";
+  updateStepIndicator(1);
+}
+
+async function loadTeacherDashboard(user){
+  document.getElementById("tch-sidebar-av").textContent = user.name[0].toUpperCase();
+  document.getElementById("tch-sidebar-name").textContent = user.name;
+  document.getElementById("tch-wc-name").textContent = user.name.split(" ")[0];
+  document.getElementById("tch-wc-av").textContent = user.name[0].toUpperCase();
+  document.getElementById("tch-chip-subject").textContent = "📚 "+(user.subject||"General");
+  document.getElementById("tch-chip-dept").textContent = "🏛 "+(user.department||"—");
+  document.getElementById("tch-chip-empid").textContent = "🆔 "+(user.employeeId||"—");
+  document.getElementById("tch-stat-subject").textContent = (user.subject||"—").substring(0,8);
+
+  const revs = await dbGetAll("FEEDHIVEs");
+  const myRevs = revs.filter(r=>r.teacherUsername===user.username);
+  document.getElementById("tch-stat-reviews").textContent = myRevs.length;
+  const avg = myRevs.length ? (myRevs.reduce((a,r)=>a+r.ratings["Overall Satisfaction"],0)/myRevs.length).toFixed(1) : "0.0";
+  document.getElementById("tch-stat-avg").textContent = avg;
+
+  renderTeacherCatAvg(myRevs);
+  buildRatingQuestions("tch-rating-questions", TEACHER_CATS, "tr");
+  const pg = document.getElementById("tch-profile-grid");
+  pg.innerHTML=metaItem("Full Name",user.name)+metaItem("Username",user.username)+metaItem("Email",user.email||"—")+metaItem("Employee ID",user.employeeId||"—")+metaItem("Subject",user.subject||"—")+metaItem("Department",user.department||"—");
+}
+
+function renderTeacherCatAvg(revs){
+  const el = document.getElementById("tch-cat-avg");
+  if(!revs.length){ el.innerHTML='<p style="color:var(--text-muted);text-align:center;padding:20px">No reviews yet.</p>'; return; }
+  el.innerHTML = STUDENT_CATS.map(cat=>{
+    const avg = revs.reduce((a,r)=>a+(r.ratings[cat]||0),0)/revs.length;
+    const pct = (avg/5)*100;
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:13px">${cat}</span>
+        <span style="font-size:13px;color:var(--teacher2);font-weight:600">${avg.toFixed(1)}/5</span>
+      </div>
+      <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--teacher),var(--teacher2));border-radius:3px;transition:width .6s ease"></div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function renderTeacherReceivedReviews(user){
+  const revs = await dbGetAll("FEEDHIVEs");
+  const myRevs = revs.filter(r=>r.teacherUsername===user.username).slice().reverse();
+  const tbody = document.getElementById("tch-reviews-body");
+  if(!myRevs.length){ tbody.innerHTML=emptyRow(5,"No reviews received yet."); return; }
+  tbody.innerHTML = myRevs.map(r=>`<tr>
+    <td>${r.date}</td>
+    <td>${starsHtml(r.ratings["Overall Satisfaction"])} ${r.ratings["Overall Satisfaction"]}/5</td>
+    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.liked||"—"}</td>
+    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.improve||"—"}</td>
+    <td><button class="btn btn-xs btn-outline" onclick="showReviewModal(${r.id},'student-teacher')">View</button></td>
+  </tr>`).join("");
+}
+
+async function renderTeacherAnalytics(user){
+  const revs = await dbGetAll("FEEDHIVEs");
+  const myRevs = revs.filter(r=>r.teacherUsername===user.username);
+  const el = document.getElementById("tch-analytics-content");
+  if(!myRevs.length){ el.innerHTML='<p style="text-align:center;color:var(--text-muted);padding:40px">No reviews to analyse yet.</p>'; return; }
+
+  const avg = myRevs.reduce((a,r)=>a+r.ratings["Overall Satisfaction"],0)/myRevs.length;
+  el.innerHTML=`
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(37,99,235,0.15)">📝</div><div class="stat-value" style="color:var(--teacher2)">${myRevs.length}</div><div class="stat-label">Total Reviews</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(245,158,11,0.15)">⭐</div><div class="stat-value" style="color:var(--gold)">${avg.toFixed(1)}</div><div class="stat-label">Overall Avg</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(16,185,129,0.15)">🏆</div><div class="stat-value" style="color:var(--principal2)">${Math.max(...myRevs.map(r=>r.ratings["Overall Satisfaction"]))}</div><div class="stat-label">Best Rating</div></div>
+    </div>
+    ${renderTeacherCatAvgHtml(myRevs)}`;
+}
+
+function renderTeacherCatAvgHtml(revs){
+  return STUDENT_CATS.map(cat=>{
+    const avg = revs.reduce((a,r)=>a+(r.ratings[cat]||0),0)/revs.length;
+    const pct = (avg/5)*100;
+    return `<div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+        <span style="font-size:14px">${cat}</span>
+        <span style="font-size:13px;color:var(--teacher2);font-weight:600">${avg.toFixed(1)}/5</span>
+      </div>
+      <div style="height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--teacher),var(--teacher2));border-radius:4px"></div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function submitTeacherReview(){
+  if(!currentUser) return;
+  const ratings={};
+  let ok=true;
+  TEACHER_CATS.forEach((label,i)=>{ const val=getRating("tr_"+i); if(!val) ok=false; ratings[label]=val; });
+  if(!ok){ toast("Please rate all categories","error"); return; }
+
+  const review = {
+    teacherUsername: currentUser.username,
+    teacherName: currentUser.name,
+    teacherSubject: currentUser.subject||"—",
+    teacherDept: currentUser.department||"—",
+    teacherEmail: currentUser.email||"—",
+    teacherEmpId: currentUser.employeeId||"—",
+    ratings,
+    suggestion: document.getElementById("tch-suggestion").value.trim(),
+    comments:   document.getElementById("tch-comments").value.trim(),
+    date: new Date().toLocaleDateString("en-IN"),
+    timestamp: Date.now()
+  };
+
+  await dbAdd("teacherReviews", review);
+  toast("Review submitted to Principal! 🎉","success");
+  resetTeacherForm();
+}
+
+function resetTeacherForm(){
+  buildRatingQuestions("tch-rating-questions", TEACHER_CATS, "tr");
+  document.getElementById("tch-suggestion").value="";
+  document.getElementById("tch-comments").value="";
+}
+
+async function loadPrincipalDashboard(user){
+  document.getElementById("pri-sidebar-av").textContent = user.name[0].toUpperCase();
+  document.getElementById("pri-sidebar-name").textContent = user.name;
+  document.getElementById("pri-wc-name").textContent = user.name.split(" ")[0];
+  document.getElementById("pri-wc-av").textContent = user.name[0].toUpperCase();
+
+  const [users, sRevs, tRevs] = await Promise.all([dbGetAll("users"),dbGetAll("FEEDHIVEs"),dbGetAll("teacherReviews")]);
+  const students = users.filter(u=>u.role==="student");
+  const teachers = users.filter(u=>u.role==="teacher");
+
+  document.getElementById("pri-stat-students").textContent = students.length;
+  document.getElementById("pri-stat-teachers").textContent = teachers.length;
+  document.getElementById("pri-stat-reviews").textContent  = sRevs.length + tRevs.length;
+
+  const allRatings = [...sRevs,...tRevs].map(r=>r.ratings["Overall Satisfaction"]).filter(Boolean);
+  const overallAvg = allRatings.length ? (allRatings.reduce((a,b)=>a+b,0)/allRatings.length).toFixed(1) : "0.0";
+  document.getElementById("pri-stat-overall").textContent = overallAvg;
+
+  const tbody = document.getElementById("pri-teacher-perf-body");
+  if(!teachers.length){ tbody.innerHTML=emptyRow(5,"No teachers registered."); return; }
+  const rows = teachers.map(t=>{
+    const tRevs = sRevs.filter(r=>r.teacherUsername===t.username);
+    const avg = tRevs.length ? (tRevs.reduce((a,r)=>a+r.ratings["Overall Satisfaction"],0)/tRevs.length).toFixed(1) : "—";
+    return {t, tRevs, avg};
+  }).sort((a,b)=>parseFloat(b.avg)||0 - parseFloat(a.avg)||0);
+
+  tbody.innerHTML = rows.map(({t,tRevs,avg})=>`<tr>
+    <td><b>${t.name}</b></td>
+    <td><span class="badge badge-blue">${t.subject||"—"}</span></td>
+    <td>${t.department||"—"}</td>
+    <td>${tRevs.length}</td>
+    <td>${avg==="—"?avg:`${starsHtml(Math.round(parseFloat(avg)))} ${avg}`}</td>
+  </tr>`).join("");
+
+  const pg = document.getElementById("pri-profile-grid");
+  pg.innerHTML=metaItem("Full Name",user.name)+metaItem("Username",user.username)+metaItem("Email",user.email||"—")+metaItem("Role","Principal");
+}
+
+async function renderPrincipalTeacherReviews(){
+  const revs = await dbGetAll("teacherReviews");
+  const tbody = document.getElementById("pri-tch-reviews-body");
+  if(!revs.length){ tbody.innerHTML=emptyRow(4,"No teacher reviews yet."); return; }
+  tbody.innerHTML = revs.slice().reverse().map(r=>`<tr>
+    <td>${r.date}</td>
+    <td>${starsHtml(r.ratings["Overall Satisfaction"])} ${r.ratings["Overall Satisfaction"]}/5</td>
+    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.suggestion||"—"}</td>
+    <td><button class="btn btn-xs btn-outline" onclick="showReviewModal(${r.id},'teacher')">View</button></td>
+  </tr>`).join("");
+}
+
+async function renderPrincipalFEEDHIVEs(){
+  const revs = await dbGetAll("FEEDHIVEs");
+  const tbody = document.getElementById("pri-student-reviews-body");
+  if(!revs.length){ tbody.innerHTML=emptyRow(5,"No student reviews yet."); return; }
+  tbody.innerHTML = revs.slice().reverse().map(r=>`<tr>
+    <td>${r.teacherName}</td>
+    <td><span class="badge badge-blue">${r.teacherSubject||"—"}</span></td>
+    <td>${starsHtml(r.ratings["Overall Satisfaction"])} ${r.ratings["Overall Satisfaction"]}/5</td>
+    <td>${r.date}</td>
+    <td><button class="btn btn-xs btn-outline" onclick="showReviewModal(${r.id},'student-principal')">View</button></td>
+  </tr>`).join("");
+}
+
+async function renderPrincipalAnalytics(){
+  const [users, sRevs, tRevs] = await Promise.all([dbGetAll("users"),dbGetAll("FEEDHIVEs"),dbGetAll("teacherReviews")]);
+  const teachers = users.filter(u=>u.role==="teacher");
+  const el = document.getElementById("pri-analytics-content");
+  el.innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(16,185,129,0.15)">📊</div><div class="stat-value" style="color:var(--principal2)">${sRevs.length}</div><div class="stat-label">Student Reviews</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(37,99,235,0.15)">📊</div><div class="stat-value" style="color:var(--teacher2)">${tRevs.length}</div><div class="stat-label">Teacher Reviews</div></div>
+    </div>
+    <h3 style="margin-bottom:16px;font-size:15px">Teacher Ratings Breakdown</h3>
+    ${teachers.map(t=>{
+      const r = sRevs.filter(x=>x.teacherUsername===t.username);
+      const avg = r.length ? r.reduce((a,x)=>a+x.ratings["Overall Satisfaction"],0)/r.length : 0;
+      const pct = (avg/5)*100;
+      return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:13px">${t.name}</span><span style="font-size:13px;color:var(--principal2);font-weight:600">${avg?avg.toFixed(1)+"/5":"No data"}</span></div><div style="height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--principal),var(--principal2));border-radius:3px"></div></div></div>`;
+    }).join("")}`;
+}
+
+async function loadAdminDashboard(user){
+  document.getElementById("adm-sidebar-av").textContent = user.name[0].toUpperCase();
+  document.getElementById("adm-sidebar-name").textContent = user.name;
+  document.getElementById("adm-wc-name").textContent = user.name.split(" ")[0];
+  document.getElementById("adm-wc-av").textContent = user.name[0].toUpperCase();
+
+  const [users, sRevs, tRevs] = await Promise.all([dbGetAll("users"),dbGetAll("FEEDHIVEs"),dbGetAll("teacherReviews")]);
+  const students = users.filter(u=>u.role==="student");
+  const teachers = users.filter(u=>u.role==="teacher");
+
+  document.getElementById("adm-stat-students").textContent = students.length;
+  document.getElementById("adm-stat-teachers").textContent = teachers.length;
+  document.getElementById("adm-stat-reviews").textContent  = sRevs.length + tRevs.length;
+
+  const allRatings = [...sRevs,...tRevs].map(r=>r.ratings["Overall Satisfaction"]).filter(Boolean);
+  const avg = allRatings.length ? (allRatings.reduce((a,b)=>a+b,0)/allRatings.length).toFixed(1) : "0.0";
+  document.getElementById("adm-stat-avg").textContent = avg;
+
+  const tbody = document.getElementById("adm-teacher-summary");
+  if(!teachers.length){ tbody.innerHTML=emptyRow(6,"No teachers."); return; }
+  tbody.innerHTML = teachers.map(t=>{
+    const r = sRevs.filter(x=>x.teacherUsername===t.username);
+    const a = r.length ? (r.reduce((s,x)=>s+x.ratings["Overall Satisfaction"],0)/r.length).toFixed(1) : "—";
+    return `<tr>
+      <td><b>${t.name}</b></td>
+      <td>${t.subject||"—"}</td>
+      <td>${t.department||"—"}</td>
+      <td>${r.length}</td>
+      <td>${a==="—"?a:`${starsHtml(Math.round(parseFloat(a)))} ${a}`}</td>
+      <td><button class="btn btn-xs btn-danger" onclick="confirmDeleteUser('${t.username}','${t.name}')">Delete</button></td>
+    </tr>`;
+  }).join("");
+}
+
+async function renderAdminStudents(){
+  const users = await dbGetAll("users");
+  const q = (document.getElementById("adm-student-search")||{}).value?.toLowerCase()||"";
+  const students = users.filter(u=>u.role==="student"&&(u.name.toLowerCase().includes(q)||u.username.toLowerCase().includes(q)||(u.rollNo||"").toLowerCase().includes(q)));
+  const el = document.getElementById("adm-students-list");
+  if(!students.length){ el.innerHTML='<div style="text-align:center;color:var(--text-muted);padding:32px">No students found.</div>'; return; }
+  el.innerHTML = students.map(u=>`
+    <div class="user-card">
+      <div class="user-card-avatar uav-student">${u.name[0].toUpperCase()}</div>
+      <div class="user-card-info">
+        <div class="ucn">${u.name} <span class="badge badge-purple" style="font-size:10px">${u.username}</span></div>
+        <div class="ucm">${u.rollNo||"No Roll"} · ${u.class||"—"} · ${u.semester||"—"} Sem · ${u.department||"—"}</div>
+      </div>
+      <div class="user-card-actions">
+        <button class="btn btn-xs btn-outline" onclick="openEditUserModal('${u.username}')">Edit</button>
+        <button class="btn btn-xs btn-danger" onclick="confirmDeleteUser('${u.username}','${u.name}')">Delete</button>
+      </div>
+    </div>`).join("");
+}
+
+async function renderAdminTeachers(){
+  const users = await dbGetAll("users");
+  const q = (document.getElementById("adm-teacher-search")||{}).value?.toLowerCase()||"";
+  const teachers = users.filter(u=>u.role==="teacher"&&(u.name.toLowerCase().includes(q)||u.username.toLowerCase().includes(q)||(u.subject||"").toLowerCase().includes(q)));
+  const el = document.getElementById("adm-teachers-list");
+  if(!teachers.length){ el.innerHTML='<div style="text-align:center;color:var(--text-muted);padding:32px">No teachers found.</div>'; return; }
+  el.innerHTML = teachers.map(u=>`
+    <div class="user-card">
+      <div class="user-card-avatar uav-teacher">${u.name[0].toUpperCase()}</div>
+      <div class="user-card-info">
+        <div class="ucn">${u.name} <span class="badge badge-blue" style="font-size:10px">${u.username}</span></div>
+        <div class="ucm">${u.subject||"—"} · ${u.course||u.department||"—"} · ${u.employeeId||"No Emp ID"}</div>
+      </div>
+      <div class="user-card-actions">
+        <button class="btn btn-xs btn-outline" onclick="openEditUserModal('${u.username}')">Edit</button>
+        <button class="btn btn-xs btn-danger" onclick="confirmDeleteUser('${u.username}','${u.name}')">Delete</button>
+      </div>
+    </div>`).join("");
+}
+
+async function renderAdminAllReviews(){
+  const [sRevs, tRevs] = await Promise.all([dbGetAll("FEEDHIVEs"),dbGetAll("teacherReviews")]);
+  const sb = document.getElementById("adm-all-student-reviews");
+  sb.innerHTML = sRevs.length ? sRevs.slice().reverse().map(r=>`<tr>
+    <td>${r.studentName||r.studentUsername}</td>
+    <td>${r.teacherName}</td>
+    <td>${starsHtml(r.ratings["Overall Satisfaction"])} ${r.ratings["Overall Satisfaction"]}/5</td>
+    <td>${r.date}</td>
+    <td><button class="btn btn-xs btn-outline" onclick="showReviewModal(${r.id},'student')">View</button></td>
+  </tr>`).join("") : emptyRow(5,"No reviews yet.");
+  const tb = document.getElementById("adm-all-teacher-reviews");
+  tb.innerHTML = tRevs.length ? tRevs.slice().reverse().map(r=>`<tr>
+    <td>${r.teacherName}</td>
+    <td>${r.teacherSubject||"—"}</td>
+    <td>${starsHtml(r.ratings["Overall Satisfaction"])} ${r.ratings["Overall Satisfaction"]}/5</td>
+    <td>${r.date}</td>
+    <td><button class="btn btn-xs btn-outline" onclick="showReviewModal(${r.id},'teacher')">View</button></td>
+  </tr>`).join("") : emptyRow(5,"No reviews yet.");
+}
+
+async function renderAdminAnalytics(){
+  const [users, sRevs, tRevs] = await Promise.all([dbGetAll("users"),dbGetAll("FEEDHIVEs"),dbGetAll("teacherReviews")]);
+  const teachers = users.filter(u=>u.role==="teacher");
+  const el = document.getElementById("adm-analytics-content");
+  el.innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(239,68,68,0.15)">📊</div><div class="stat-value" style="color:var(--admin2)">${sRevs.length+tRevs.length}</div><div class="stat-label">Total Reviews</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(124,58,237,0.15)">🎓</div><div class="stat-value" style="color:var(--student2)">${users.filter(u=>u.role==="student").length}</div><div class="stat-label">Students</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:rgba(37,99,235,0.15)">🧑‍🏫</div><div class="stat-value" style="color:var(--teacher2)">${teachers.length}</div><div class="stat-label">Teachers</div></div>
+    </div>
+    <h3 style="margin:20px 0 14px;font-size:15px">Rating Distribution by Teacher</h3>
+    ${teachers.map(t=>{
+      const r = sRevs.filter(x=>x.teacherUsername===t.username);
+      const avg = r.length ? r.reduce((a,x)=>a+x.ratings["Overall Satisfaction"],0)/r.length : 0;
+      const pct = (avg/5)*100;
+      return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:13px">${t.name} <span style="color:var(--text-dim);font-size:12px">(${r.length} reviews)</span></span><span style="font-size:13px;color:var(--admin2);font-weight:600">${avg?avg.toFixed(1)+"/5":"No data"}</span></div><div style="height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--admin),var(--admin2));border-radius:3px"></div></div></div>`;
+    }).join("")}`;
+}
+
+function v(id){ return (document.getElementById(id)||{}).value?.trim()||""; }
+
+async function createUser(role){
+  const isStudent = role==="student";
+  const name     = isStudent ? v("ns-name")     : v("nt-name");
+  const username = isStudent ? v("ns-username")  : v("nt-username");
+  const password = isStudent ? v("ns-password")  : v("nt-password");
+  const msgId    = isStudent ? "ns-msg"          : "nt-msg";
+
+  if(!name||!username||!password){ setMsg(msgId,`<div style="color:#fca5a5;font-size:12px;padding:8px;margin-bottom:8px;background:rgba(239,68,68,0.1);border-radius:6px">Name, username, and password required.</div>`); return; }
+  if(password.length<6){ setMsg(msgId,`<div style="color:#fca5a5;font-size:12px;padding:8px;margin-bottom:8px;background:rgba(239,68,68,0.1);border-radius:6px">Password must be at least 6 characters.</div>`); return; }
+  if(!/^[a-zA-Z0-9_]+$/.test(username)){ setMsg(msgId,`<div style="color:#fca5a5;font-size:12px;padding:8px;margin-bottom:8px;background:rgba(239,68,68,0.1);border-radius:6px">Username: letters, numbers, underscores only.</div>`); return; }
+
+  const users = await dbGetAll("users");
+  if(users.find(u=>u.username===username)){ setMsg(msgId,`<div style="color:#fca5a5;font-size:12px;padding:8px;margin-bottom:8px;background:rgba(239,68,68,0.1);border-radius:6px">Username already taken.</div>`); return; }
+
+  const user = isStudent ? {
+    username,password,role:"student",name,
+    rollNo:v("ns-roll"),class:v("ns-class"),semester:v("ns-semester"),
+    department:v("ns-dept"),email:v("ns-email"),phone:v("ns-phone")
+  } : {
+    username,password,role:"teacher",name,
+    employeeId:v("nt-empid"),course:v("nt-course"),subject:v("nt-subject"),department:v("nt-dept"),email:v("nt-email")
+  };
+
+  await dbPut("users", user);
+  toast(`${role==="student"?"Student":"Teacher"} "${name}" created!`, "success");
+  setMsg(msgId,`<div style="color:#6ee7b7;font-size:12px;padding:8px;margin-bottom:8px;background:rgba(16,185,129,0.1);border-radius:6px">✅ Account created!</div>`);
+  (isStudent?["ns-name","ns-username","ns-password","ns-roll","ns-class","ns-semester","ns-dept","ns-email","ns-phone"]:["nt-name","nt-username","nt-password","nt-empid","nt-course","nt-subject","nt-dept","nt-email"]).forEach(id=>{ const e=document.getElementById(id); if(e) e.value=""; });
+  await loadAdminDashboard(currentUser);
+}
+
+async function confirmDeleteUser(username, name){
+  if(!confirm(`Delete account for "${name}" (${username})?\n\nThis cannot be undone.`)) return;
+  await dbDelete("users", username);
+  toast(`User "${name}" deleted`, "info");
+  await loadAdminDashboard(currentUser);
+  renderAdminStudents();
+  renderAdminTeachers();
+}
+
+async function showReviewModal(id, type){
+  let rev;
+  if(type==="teacher"){
+    const all = await dbGetAll("teacherReviews");
+    rev = all.find(r=>r.id===id);
+    if(!rev) return;
+    openModal(buildTeacherFormCard(rev));
+  } else {
+    const all = await dbGetAll("FEEDHIVEs");
+    rev = all.find(r=>r.id===id);
+    if(!rev) return;
+    const showStudent = (type==="student");
+    openModal(buildStudentFormCard(rev, showStudent));
+  }
+}
+
+function buildStudentFormCard(r, showStudent=false){
+  const cats = STUDENT_CATS;
+  const ratingsHtml = cats.map(c=>`
+    <div class="rd-rating-row">
+      <span>${c}</span>
+      <span>${starsHtml(r.ratings[c]||0,true)} <b style="margin-left:6px;color:var(--text-muted)">${r.ratings[c]||0}/5</b></span>
+    </div>`).join("");
+
+  const studentInfo = showStudent
+    ? `${metaItem("Student Name", r.studentName||"—")}${metaItem("Roll No", r.studentRollNo||"—")}`
+    : `${metaItem("Student","<span class='badge badge-purple'>Anonymous</span>")}`;
+
+  return `
+    <div class="modal-header">
+      <div><h3>📋 Student Review Form</h3><p>Review #${r.id} · ${r.date}</p></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="rd-meta-grid">
+        ${studentInfo}
+        ${metaItem("Teacher", r.teacherName||"—")}
+        ${metaItem("Subject", r.teacherSubject||"—")}
+        ${metaItem("Department", r.teacherDept||"—")}
+        ${metaItem("Date", r.date||"—")}
+      </div>
+      <div style="margin:16px 0 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-dim)">Category Ratings</div>
+      ${ratingsHtml}
+      <div class="rd-text-block"><div class="rd-text-label">What they liked</div><div class="rd-text-val">${r.liked||'<span style="color:var(--text-dim);font-style:italic">No response</span>'}</div></div>
+      <div class="rd-text-block"><div class="rd-text-label">Suggestions for improvement</div><div class="rd-text-val">${r.improve||'<span style="color:var(--text-dim);font-style:italic">No response</span>'}</div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="printReview()">🖨 Print</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal()">Close</button>
+    </div>`;
+}
+
+function buildTeacherFormCard(r){
+  const cats = TEACHER_CATS;
+  const ratingsHtml = cats.map(c=>`
+    <div class="rd-rating-row">
+      <span>${c}</span>
+      <span>${starsHtml(r.ratings[c]||0,true)} <b style="margin-left:6px;color:var(--text-muted)">${r.ratings[c]||0}/5</b></span>
+    </div>`).join("");
+
+  return `
+    <div class="modal-header">
+      <div><h3>📋 Teacher Review Form</h3><p>Review #${r.id} · ${r.date}</p></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="rd-meta-grid">
+        ${metaItem("Teacher", r.teacherName||"—")}
+        ${metaItem("Employee ID", r.teacherEmpId||"—")}
+        ${metaItem("Subject", r.teacherSubject||"—")}
+        ${metaItem("Department", r.teacherDept||"—")}
+        ${metaItem("Date", r.date||"—")}
+        ${metaItem("Reviewed","<span class='badge badge-green'>Principal / Admin</span>")}
+      </div>
+      <div style="margin:16px 0 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-dim)">Category Ratings</div>
+      ${ratingsHtml}
+      <div class="rd-text-block"><div class="rd-text-label">Suggestions for Improvement</div><div class="rd-text-val">${r.suggestion||'<span style="color:var(--text-dim);font-style:italic">No response</span>'}</div></div>
+      <div class="rd-text-block"><div class="rd-text-label">Additional Comments</div><div class="rd-text-val">${r.comments||'<span style="color:var(--text-dim);font-style:italic">No response</span>'}</div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="printReview()">🖨 Print</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal()">Close</button>
+    </div>`;
+}
+
+function openModal(html){
+  document.getElementById("modal-box").innerHTML=html;
+  document.getElementById("modal-overlay").classList.remove("hidden");
+}
+function closeModal(e){
+  if(!e || e.target===document.getElementById("modal-overlay"))
+    document.getElementById("modal-overlay").classList.add("hidden");
+}
+function printReview(){
+  const content = document.getElementById("modal-box").innerHTML;
+  const win = window.open("","_blank","width=800,height=700");
+  win.document.write(`<!DOCTYPE html><html><head><title>Review</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+  <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,sans-serif;padding:20px;color:#1f2937;background:#fff}
+  .modal-header{padding:20px 24px;border-bottom:1px solid #e5e7eb;background:#f8fafc}.modal-header h3{font-size:18px;font-family:Outfit,sans-serif}
+  .modal-header p{font-size:13px;color:#6b7280}.modal-close{display:none}.modal-body{padding:20px 24px}.modal-footer{display:none}
+  .rd-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;background:#f8fafc;padding:16px;border-radius:8px}
+  .rd-key{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#9ca3af;margin-bottom:3px}.rd-val{font-size:14px;font-weight:500}
+  .rd-rating-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:14px}
+  .rd-text-block{margin-top:14px}.rd-text-label{font-size:11px;font-weight:700;text-transform:uppercase;color:#9ca3af;margin-bottom:5px}
+  .rd-text-val{font-size:14px;padding:10px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;line-height:1.5}</style>
+  </head><body>${content}</body></html>`);
+  win.document.close(); win.focus(); setTimeout(()=>win.print(),500);
+}
+
+let adminStudentCats = [...STUDENT_CATS];
+let adminTeacherCats = [...TEACHER_CATS];
+
+async function loadQuestions(){
+  const sq = await dbGetOne("settings","studentQuestions");
+  const tq = await dbGetOne("settings","teacherQuestions");
+  if(sq) adminStudentCats = sq.value;
+  if(tq) adminTeacherCats = tq.value;
+  STUDENT_CATS.length=0; adminStudentCats.forEach(q=>STUDENT_CATS.push(q));
+  TEACHER_CATS.length=0; adminTeacherCats.forEach(q=>TEACHER_CATS.push(q));
+}
+
+async function dbGetOne(store, key){
+  const table = STORE_TABLE[store];
+  const col = store === "users" ? "username" : (store === "settings" ? "key" : "id");
+  const { data, error } = await sb.from(table).select("*").eq(col, key).maybeSingle();
+  if(error || !data) return null;
+  if(store === "settings") return { key: data.key, value: data.value };
+  return data.payload;
+}
+
+function renderQuestionEditor(type){
+  const cats = type==="student" ? adminStudentCats : adminTeacherCats;
+  const listId = `adm-${type}-questions-list`;
+  const el = document.getElementById(listId);
+  if(!el) return;
+  el.innerHTML = cats.map((q,i)=>`
+    <div class="q-editor-item" draggable="true" data-idx="${i}" data-type="${type}"
+         ondragstart="qDragStart(event)" ondragover="qDragOver(event)" ondrop="qDrop(event,${i},'${type}')">
+      <span class="q-drag-handle">⠿</span>
+      <input class="q-text-input" value="${q.replace(/"/g,'&quot;')}"
+             onchange="updateQuestion('${type}',${i},this.value)" placeholder="Question text…">
+      <button class="q-del-btn" onclick="deleteQuestion('${type}',${i})">✕</button>
+    </div>`).join("");
+}
+
+let qDragIdx = null;
+function qDragStart(e){ qDragIdx = +e.currentTarget.dataset.idx; }
+function qDragOver(e){ e.preventDefault(); }
+function qDrop(e, toIdx, type){
+  e.preventDefault();
+  if(qDragIdx===null||qDragIdx===toIdx) return;
+  const cats = type==="student" ? adminStudentCats : adminTeacherCats;
+  const item = cats.splice(qDragIdx,1)[0];
+  cats.splice(toIdx,0,item);
+  qDragIdx=null;
+  renderQuestionEditor(type);
+}
+function updateQuestion(type,i,val){
+  (type==="student"?adminStudentCats:adminTeacherCats)[i]=val;
+}
+function deleteQuestion(type,i){
+  const cats = type==="student"?adminStudentCats:adminTeacherCats;
+  if(cats.length<=1){ toast("Must have at least one question","error"); return; }
+  cats.splice(i,1);
+  renderQuestionEditor(type);
+}
+function addQuestion(type){
+  const cats = type==="student"?adminStudentCats:adminTeacherCats;
+  cats.push("New Question");
+  renderQuestionEditor(type);
+}
+async function saveQuestions(type){
+  const cats = type==="student"?adminStudentCats:adminTeacherCats;
+  const key = type==="student"?"studentQuestions":"teacherQuestions";
+  await dbPut("settings",{key, value:[...cats]});
+  if(type==="student"){ STUDENT_CATS.length=0; cats.forEach(q=>STUDENT_CATS.push(q)); }
+  else { TEACHER_CATS.length=0; cats.forEach(q=>TEACHER_CATS.push(q)); }
+  toast(`${type==="student"?"Student":"Teacher"} questions saved!`,"success");
+}
+
+let fbFields = [];
+let editingFormId = null;
+
+const FIELD_TYPES = {
+  text:     { icon:"📝", label:"Short Text" },
+  textarea: { icon:"📄", label:"Long Text"  },
+  radio:    { icon:"🔘", label:"Multiple Choice" },
+  checkbox: { icon:"☑️",  label:"Checkboxes" },
+  select:   { icon:"📋", label:"Dropdown" },
+  rating:   { icon:"⭐", label:"Star Rating" },
+  number:   { icon:"🔢", label:"Number" },
+  email:    { icon:"📧", label:"Email" },
+  date:     { icon:"📅", label:"Date" },
+};
+
+function openNewFormModal(id){
+  editingFormId = id||null;
+  fbFields = [];
+  const title = editingFormId ? "" : "";
+  openModal(`
+    <div class="modal-header">
+      <div><h3>${editingFormId?"✏️ Edit":"📝 Create"} Custom Form</h3><p>Build your feedback form below</p></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:20px 24px">
+      <div class="form-group">
+        <label class="form-label">Form Title *</label>
+        <input class="form-input" id="fb-title" placeholder="e.g. End of Semester Feedback" value="">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-textarea" id="fb-desc" placeholder="Optional description shown to respondents…" style="min-height:60px"></textarea>
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:10px">Add Field Type</div>
+        <div class="fb-field-type-bar">${Object.entries(FIELD_TYPES).map(([k,v])=>`
+          <button class="fb-type-btn" onclick="fbAddField('${k}')">${v.icon} ${v.label}</button>`).join("")}
+        </div>
+      </div>
+      <div id="fb-fields-container" style="min-height:60px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCustomForm()">💾 Save Form</button>
+    </div>`);
+  if(id) loadFormForEdit(id);
+}
+
+async function loadFormForEdit(id){
+  const forms = await dbGetAll("customForms");
+  const form = forms.find(f=>f.id===id);
+  if(!form) return;
+  document.getElementById("fb-title").value = form.title;
+  document.getElementById("fb-desc").value = form.description||"";
+  fbFields = JSON.parse(JSON.stringify(form.fields||[]));
+  renderFbFields();
+}
+
+function fbAddField(type){
+  const field = {
+    id: Date.now()+"_"+Math.random().toString(36).slice(2,6),
+    type, label:"", required:false,
+    options: (["radio","checkbox","select"].includes(type)) ? ["Option 1","Option 2"] : []
+  };
+  fbFields.push(field);
+  renderFbFields();
+}
+
+function renderFbFields(){
+  const c = document.getElementById("fb-fields-container");
+  if(!c) return;
+  if(!fbFields.length){
+    c.innerHTML=`<div style="text-align:center;color:var(--text-dim);padding:30px;border:1px dashed var(--border);border-radius:10px;font-size:14px">Click a field type above to add your first question</div>`;
+    return;
+  }
+  c.innerHTML = fbFields.map((f,i)=>{
+    const ft = FIELD_TYPES[f.type]||{icon:"📝",label:f.type};
+    const hasOptions = ["radio","checkbox","select"].includes(f.type);
+    const optionsHtml = hasOptions ? `
+      <div style="margin-top:10px">
+        <div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;font-weight:700;text-transform:uppercase">Options</div>
+        ${(f.options||[]).map((opt,oi)=>`
+          <div class="fb-option-row">
+            <span style="color:var(--text-dim);font-size:12px">${oi+1}.</span>
+            <input class="fb-option-input" value="${opt.replace(/"/g,'&quot;')}" onchange="fbUpdateOption(${i},${oi},this.value)" placeholder="Option text">
+            <button class="fb-option-del" onclick="fbRemoveOption(${i},${oi})">✕</button>
+          </div>`).join("")}
+        <button class="fb-add-option" onclick="fbAddOption(${i})">＋ Add option</button>
+      </div>` : "";
+    return `<div class="fb-field">
+      <div class="fb-field-header">
+        <span class="fb-field-icon">${ft.icon}</span>
+        <input class="fb-field-label-input" value="${f.label.replace(/"/g,'&quot;')}" placeholder="Question / Label…" oninput="fbUpdateLabel(${i},this.value)">
+        <span class="fb-field-type-badge">${ft.label}</span>
+        <button class="q-del-btn" onclick="fbRemoveField(${i})">✕</button>
+      </div>
+      <div class="fb-field-body">
+        <label class="fb-required-toggle"><input type="checkbox" ${f.required?"checked":""} onchange="fbToggleRequired(${i},this.checked)"> Required field</label>
+        ${optionsHtml}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function fbUpdateLabel(i,val){ if(fbFields[i]) fbFields[i].label=val; }
+function fbToggleRequired(i,v){ fbFields[i].required=v; }
+function fbUpdateOption(fi,oi,val){ fbFields[fi].options[oi]=val; }
+function fbAddOption(fi){ fbFields[fi].options.push("New Option"); renderFbFields(); }
+function fbRemoveOption(fi,oi){ fbFields[fi].options.splice(oi,1); renderFbFields(); }
+function fbRemoveField(i){ fbFields.splice(i,1); renderFbFields(); }
+
+async function saveCustomForm(){
+  const title = (document.getElementById("fb-title")||{}).value?.trim();
+  if(!title){ toast("Form title is required","error"); return; }
+  if(!fbFields.length){ toast("Add at least one field","error"); return; }
+  fbFields.forEach(f=>{ f.label=(f.label||"").trim(); });
+  const emptyLabel = fbFields.find(f=>!f.label);
+  if(emptyLabel){ toast("All fields must have a label","error"); return; }
+
+  const form = {
+    title,
+    description: (document.getElementById("fb-desc")||{}).value?.trim()||"",
+    fields: JSON.parse(JSON.stringify(fbFields)),
+    createdAt: new Date().toLocaleDateString("en-IN"),
+    createdBy: currentUser?.username||"admin",
+    timestamp: Date.now()
+  };
+
+  if(editingFormId){
+    form.id = editingFormId;
+    await dbPut("customForms", form);
+    toast("Form updated!","success");
+  } else {
+    await dbAdd("customForms", form);
+    toast("Form created!","success");
+  }
+  closeModal();
+  renderAdminFormsList();
+}
+
+async function renderAdminFormsList(){
+  const forms = await dbGetAll("customForms");
+  const responses = await dbGetAll("customResponses");
+  const tbody = document.getElementById("adm-forms-list");
+  if(!tbody) return;
+  if(!forms.length){ tbody.innerHTML=`<tr class="empty-row"><td colspan="5">No custom forms yet. Create one!</td></tr>`; return; }
+  tbody.innerHTML = forms.slice().reverse().map(f=>{
+    const respCount = responses.filter(r=>r.formId===f.id).length;
+    return `<tr>
+      <td><b>${f.title}</b>${f.description?`<br><span style="font-size:11px;color:var(--text-muted)">${f.description.substring(0,60)}…</span>`:""}</td>
+      <td><span class="badge badge-red">${f.fields.length} fields</span></td>
+      <td><span class="badge badge-green">${respCount} responses</span></td>
+      <td>${f.createdAt}</td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-xs btn-outline" onclick="shareFormModal(${f.id})">🔗 Share</button>
+        <button class="btn btn-xs btn-outline" onclick="previewFormModal(${f.id})">👁 Preview</button>
+        <button class="btn btn-xs btn-outline" onclick="openNewFormModal(${f.id})">✏️ Edit</button>
+        <button class="btn btn-xs btn-danger" onclick="deleteCustomForm(${f.id})">🗑</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+async function deleteCustomForm(id){
+  if(!confirm("Delete this form? All responses will also be deleted.")) return;
+  await dbDelete("customForms",id);
+  const responses = await dbGetAll("customResponses");
+  for(const r of responses.filter(r=>r.formId===id)){
+    await dbDelete("customResponses",r.id);
+  }
+  toast("Form deleted","info");
+  renderAdminFormsList();
+  renderCustomResponses();
+}
+
+async function shareFormModal(id){
+  const forms = await dbGetAll("customForms");
+  const form = forms.find(f=>f.id===id);
+  if(!form) return;
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({id:form.id,title:form.title}))));
+  const link = window.location.href.split("#")[0] + "#cf=" + encoded;
+  openModal(`
+    <div class="modal-header">
+      <div><h3>🔗 Share Form</h3><p>${form.title}</p></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:20px 24px">
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:16px">Share this link with respondents. Anyone with this link can fill the form.</p>
+      <div class="share-link-box">
+        <input id="share-link-input" value="${link}" readonly onclick="this.select()">
+        <button class="btn btn-sm btn-primary" onclick="copyShareLink()">📋 Copy</button>
+      </div>
+      <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:14px;margin-top:10px">
+        <div style="font-size:12px;font-weight:700;color:var(--admin2);margin-bottom:6px">📌 How it works</div>
+        <div style="font-size:13px;color:var(--text-muted);line-height:1.7">
+          When someone opens the link, the custom form appears automatically on the page. They fill it out and submit — responses are collected here in Admin → Form Responses.
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn btn-outline" style="width:100%" onclick="previewFormModal(${id});closeModal()">👁 Preview Form First</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Close</button>
+      <button class="btn btn-primary" onclick="copyShareLink()">📋 Copy Link</button>
+    </div>`);
+}
+
+function copyShareLink(){
+  const inp = document.getElementById("share-link-input");
+  if(inp){ inp.select(); document.execCommand("copy"); toast("Link copied!","success"); }
+}
+
+async function previewFormModal(id){
+  const forms = await dbGetAll("customForms");
+  const form = forms.find(f=>f.id===id);
+  if(!form) return;
+  openModal(`
+    <div class="modal-header">
+      <div><h3>👁 Preview: ${form.title}</h3><p>${form.description||""}</p></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:20px 24px">
+      ${buildCustomFormHtml(form, true)}
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Close Preview</button>
+    </div>`);
+}
+
+function buildCustomFormHtml(form, preview=false){
+  return form.fields.map((f,i)=>{
+    const req = f.required ? '<span style="color:#f87171">*</span>' : "";
+    let inputHtml = "";
+    if(f.type==="text"||f.type==="email"||f.type==="number"||f.type==="date"){
+      inputHtml = `<input class="form-input" type="${f.type}" id="cf_${i}" ${f.required?"required":""} placeholder="${f.type==="email"?"your@email.com":f.type==="date"?"Select date":f.type==="number"?"Enter number":"Your answer"}">`;
+    } else if(f.type==="textarea"){
+      inputHtml = `<textarea class="form-textarea" id="cf_${i}" ${f.required?"required":""}  placeholder="Your answer…"></textarea>`;
+    } else if(f.type==="rating"){
+      inputHtml = `<div class="stars-row" id="cf_${i}">${[5,4,3,2,1].map(v=>`
+        <input type="radio" name="cf_${i}" id="cf_${i}_${v}" value="${v}">
+        <label for="cf_${i}_${v}">★</label>`).join("")}</div>`;
+    } else if(f.type==="radio"){
+      inputHtml = (f.options||[]).map((opt,oi)=>`
+        <div style="margin-bottom:8px"><label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px">
+          <input type="radio" name="cf_${i}" value="${opt.replace(/"/g,'&quot;')}" style="accent-color:var(--admin)"> ${opt}
+        </label></div>`).join("");
+    } else if(f.type==="checkbox"){
+      inputHtml = (f.options||[]).map((opt,oi)=>`
+        <div style="margin-bottom:8px"><label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px">
+          <input type="checkbox" id="cf_${i}_${oi}" value="${opt.replace(/"/g,'&quot;')}" style="accent-color:var(--admin)"> ${opt}
+        </label></div>`).join("");
+    } else if(f.type==="select"){
+      inputHtml = `<select class="form-select" id="cf_${i}">
+        <option value="">— Choose —</option>
+        ${(f.options||[]).map(o=>`<option value="${o.replace(/"/g,'&quot;')}">${o}</option>`).join("")}
+      </select>`;
+    }
+    return `<div class="form-group">
+      <label class="form-label">${f.label} ${req}</label>
+      ${inputHtml}
+    </div>`;
+  }).join("") + (!preview ? `
+    <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="submitCustomForm(${form.id})">Submit →</button>` : "");
+}
+
+async function openCustomFormPage(formId){
+  const forms = await dbGetAll("customForms");
+  const form = forms.find(f=>f.id===formId);
+  if(!form){ toast("Form not found","error"); return; }
+  openModal(`
+    <div class="modal-header" style="background:linear-gradient(135deg,rgba(239,68,68,0.2),transparent)">
+      <div>
+        <h3>📋 ${form.title}</h3>
+        <p>${form.description||"Please fill out the form below"}</p>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:22px 24px" id="cf-form-body">
+      ${buildCustomFormHtml(form, false)}
+    </div>`);
+}
+
+async function submitCustomForm(formId){
+  const forms = await dbGetAll("customForms");
+  const form = forms.find(f=>f.id===formId);
+  if(!form) return;
+
+  const answers = {};
+  let valid = true;
+  form.fields.forEach((f,i)=>{
+    let val = "";
+    if(["text","email","number","date","textarea","select"].includes(f.type)){
+      val = (document.getElementById("cf_"+i)||{}).value?.trim()||"";
+    } else if(f.type==="rating"){
+      const checked = document.querySelector(`input[name="cf_${i}"]:checked`);
+      val = checked ? checked.value : "";
+    } else if(f.type==="radio"){
+      const checked = document.querySelector(`input[name="cf_${i}"]:checked`);
+      val = checked ? checked.value : "";
+    } else if(f.type==="checkbox"){
+      val = (f.options||[]).filter((_,oi)=>{
+        const el = document.getElementById(`cf_${i}_${oi}`);
+        return el && el.checked;
+      }).join(", ");
+    }
+    if(f.required && !val){ valid=false; }
+    answers[f.label] = val||"(no answer)";
+  });
+
+  if(!valid){ toast("Please answer all required fields","error"); return; }
+
+  const response = {
+    formId, formTitle: form.title,
+    answers,
+    submittedAt: new Date().toLocaleDateString("en-IN"),
+    timestamp: Date.now(),
+    submittedBy: currentUser ? currentUser.name : "Anonymous"
+  };
+  await dbAdd("customResponses", response);
+  const body = document.getElementById("cf-form-body");
+  if(body) body.innerHTML = `<div style="text-align:center;padding:40px 20px">
+    <div style="font-size:48px;margin-bottom:16px">✅</div>
+    <h3 style="margin-bottom:8px">Response Submitted!</h3>
+    <p style="color:var(--text-muted)">Thank you for filling out "${form.title}".</p>
+    <button class="btn btn-outline" style="margin-top:20px" onclick="closeModal()">Close</button>
+  </div>`;
+  toast("Response submitted!","success");
+}
+
+async function renderCustomResponses(){
+  const responses = await dbGetAll("customResponses");
+  const forms = await dbGetAll("customForms");
+
+  const filter = document.getElementById("adm-resp-form-filter");
+  if(filter){
+    const existing = [...filter.options].map(o=>o.value);
+    forms.forEach(f=>{
+      if(!existing.includes(String(f.id))){
+        const opt = document.createElement("option");
+        opt.value = f.id; opt.textContent = f.title;
+        filter.appendChild(opt);
+      }
+    });
+  }
+
+  const selectedId = filter ? (filter.value ? +filter.value : null) : null;
+  const filtered = selectedId ? responses.filter(r=>r.formId===selectedId) : responses;
+  const el = document.getElementById("adm-custom-responses-list");
+  if(!el) return;
+  if(!filtered.length){
+    el.innerHTML=`<div style="text-align:center;color:var(--text-muted);padding:40px">No responses yet${selectedId?" for this form":""}.</div>`;
+    return;
+  }
+  el.innerHTML = filtered.slice().reverse().map((r,i)=>`
+    <div>
+      <div class="cf-resp-header" onclick="toggleCfResp('cfr-${r.id}')">
+        <div>
+          <b style="font-size:14px">${r.submittedBy}</b>
+          <span style="font-size:12px;color:var(--text-muted);margin-left:10px">${r.formTitle}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="font-size:12px;color:var(--text-dim)">${r.submittedAt}</span>
+          <span style="color:var(--text-dim);font-size:12px">▾</span>
+        </div>
+      </div>
+      <div id="cfr-${r.id}" class="cf-resp-body">
+        ${Object.entries(r.answers).map(([q,a])=>`
+          <div class="cf-resp-qa">
+            <div class="cf-resp-q">${q}</div>
+            <div class="cf-resp-a">${a}</div>
+          </div>`).join("")}
+      </div>
+    </div>
+    ${i<filtered.length-1?'<div style="height:1px;background:rgba(255,255,255,0.04)"></div>':""}`).join("");
+}
+
+function toggleCfResp(id){
+  const el = document.getElementById(id);
+  if(el) el.classList.toggle("open");
+}
+
+async function renderEditUserList(){
+  const users = await dbGetAll("users");
+  const q = (document.getElementById("adm-edit-search")||{}).value?.toLowerCase()||"";
+  const filtered = users.filter(u=>u.role!=="admin" && (u.name.toLowerCase().includes(q)||u.username.toLowerCase().includes(q)));
+  const el = document.getElementById("adm-edit-user-list");
+  if(!el) return;
+  if(!filtered.length){ el.innerHTML='<div style="text-align:center;color:var(--text-muted);padding:32px">No users found.</div>'; return; }
+  el.innerHTML = filtered.map(u=>{
+    const roleColor = u.role==="student"?"var(--student2)":u.role==="teacher"?"var(--teacher2)":"var(--principal2)";
+    return `<div class="user-card">
+      <div class="user-card-avatar" style="background:rgba(255,255,255,0.08);color:${roleColor}">${u.name[0].toUpperCase()}</div>
+      <div class="user-card-info">
+        <div class="ucn">${u.name} <span class="badge" style="font-size:10px;background:rgba(255,255,255,0.05);color:${roleColor};border-color:rgba(255,255,255,0.1)">${u.role}</span></div>
+        <div class="ucm">${u.username} · ${u.email||"No email"}</div>
+      </div>
+      <div class="user-card-actions">
+        <button class="btn btn-xs btn-outline" onclick="openEditUserModal('${u.username}')">Edit</button>
+        <button class="btn btn-xs btn-danger" onclick="confirmDeleteUser('${u.username}','${u.name}')">Delete</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function openEditUserModal(username){
+  const users = await dbGetAll("users");
+  const u = users.find(x=>x.username===username);
+  if(!u) return;
+  const isTeacher = u.role==="teacher";
+  const isStudent = u.role==="student";
+  openModal(`
+    <div class="modal-header">
+      <div><h3>✏️ Edit User: ${u.name}</h3><p>${u.role} · ${u.username}</p></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:20px 24px">
+      <div class="form-grid-2">
+        <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="eu-name" value="${u.name}"></div>
+        <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" id="eu-email" value="${u.email||""}"></div>
+        <div class="form-group"><label class="form-label">New Password <span style="color:var(--text-dim)">(leave blank to keep)</span></label><input class="form-input" type="password" id="eu-pass" placeholder="New password…"></div>
+        ${isStudent ? `<div class="form-group"><label class="form-label">Roll No</label><input class="form-input" id="eu-roll" value="${u.rollNo||""}"></div>
+        <div class="form-group"><label class="form-label">Class</label><input class="form-input" id="eu-class" value="${u.class||""}"></div>
+        <div class="form-group"><label class="form-label">Semester</label><input class="form-input" id="eu-sem" value="${u.semester||""}"></div>
+        <div class="form-group"><label class="form-label">Department</label><input class="form-input" id="eu-dept" value="${u.department||""}"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="eu-phone" value="${u.phone||""}"></div>` : ""}
+        ${isTeacher ? `<div class="form-group"><label class="form-label">Employee ID</label><input class="form-input" id="eu-empid" value="${u.employeeId||""}"></div>
+        <div class="form-group"><label class="form-label">Course</label><input class="form-input" id="eu-course" value="${u.course||""}"></div>
+        <div class="form-group"><label class="form-label">Subject</label><input class="form-input" id="eu-subject" value="${u.subject||""}"></div>
+        <div class="form-group"><label class="form-label">Department</label><input class="form-input" id="eu-dept" value="${u.department||""}"></div>` : ""}
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEditUser('${username}','${u.role}')">💾 Save Changes</button>
+    </div>`);
+}
+
+async function saveEditUser(username, role){
+  const users = await dbGetAll("users");
+  const u = users.find(x=>x.username===username);
+  if(!u) return;
+  u.name  = document.getElementById("eu-name")?.value.trim()||u.name;
+  u.email = document.getElementById("eu-email")?.value.trim()||u.email;
+  const newPass = document.getElementById("eu-pass")?.value;
+  if(newPass && newPass.length>=6) u.password = newPass;
+  if(role==="student"){
+    u.rollNo     = document.getElementById("eu-roll")?.value.trim()||u.rollNo;
+    u.class      = document.getElementById("eu-class")?.value.trim()||u.class;
+    u.semester   = document.getElementById("eu-sem")?.value.trim()||u.semester;
+    u.department = document.getElementById("eu-dept")?.value.trim()||u.department;
+    u.phone      = document.getElementById("eu-phone")?.value.trim()||u.phone;
+  }
+  if(role==="teacher"){
+    u.employeeId = document.getElementById("eu-empid")?.value.trim()||u.employeeId;
+    u.course     = document.getElementById("eu-course")?.value.trim()||u.course;
+    u.subject    = document.getElementById("eu-subject")?.value.trim()||u.subject;
+    u.department = document.getElementById("eu-dept")?.value.trim()||u.department;
+  }
+  await dbPut("users", u);
+  toast(`User "${u.name}" updated!`,"success");
+  closeModal();
+  renderEditUserList();
+}
+
+async function renderCoursesSection(){
+  const users = await dbGetAll("users");
+  const teachers = users.filter(u=>u.role==="teacher");
+  const courses = [...new Set(teachers.map(t=>t.course||t.department||"General"))];
+
+  const listEl = document.getElementById("adm-courses-list");
+  if(listEl){
+    if(!courses.length){ listEl.innerHTML='<p style="color:var(--text-muted);font-size:13px;text-align:center;padding:20px">No courses found. Courses are derived from teacher records.</p>'; }
+    else {
+      listEl.innerHTML = courses.map(c=>{
+        const count = teachers.filter(t=>(t.course||t.department||"General")===c).length;
+        return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;margin-bottom:8px">
+          <div>
+            <div style="font-size:14px;font-weight:600">📚 ${c}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${count} teacher${count!==1?"s":""}</div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+  }
+
+  const tbody = document.getElementById("adm-course-assign-body");
+  if(tbody){
+    tbody.innerHTML = teachers.length ? teachers.map(t=>`<tr>
+      <td><b>${t.name}</b></td>
+      <td>${t.subject||"—"}</td>
+      <td><span class="badge badge-purple">${t.course||t.department||"General"}</span></td>
+      <td>${t.department||"—"}</td>
+    </tr>`).join("") : `<tr class="empty-row"><td colspan="4" style="text-align:center;color:var(--text-muted);padding:32px">No teachers found.</td></tr>`;
+  }
+}
+
+function addCourse(){
+  const name = prompt("Enter new course name (e.g. B.Tech, M.Sc):");
+  if(name && name.trim()) toast(`Course "${name.trim()}" noted! Assign it to teachers via Edit User.`,"info");
+}
+
+async function loadPlatformSettingsForm(){
+  const s = await dbGetOne("settings","platformSettings");
+  if(s){
+    (document.getElementById("sett-inst-name")||{}).value = s.value.instName||"";
+    (document.getElementById("sett-email")||{}).value     = s.value.email||"";
+    (document.getElementById("sett-year")||{}).value      = s.value.year||"";
+    const anon = document.getElementById("sett-anon");
+    if(anon && s.value.anon) anon.value = s.value.anon;
+  }
+}
+
+async function savePlatformSettings(){
+  const data = {
+    instName: (document.getElementById("sett-inst-name")||{}).value?.trim()||"",
+    email:    (document.getElementById("sett-email")||{}).value?.trim()||"",
+    year:     (document.getElementById("sett-year")||{}).value?.trim()||"",
+    anon:     (document.getElementById("sett-anon")||{}).value||"yes"
+  };
+  await dbPut("settings",{key:"platformSettings",value:data});
+  setMsg("sett-msg",`<div style="color:#6ee7b7;font-size:12px;padding:8px;background:rgba(16,185,129,0.1);border-radius:6px">✅ Settings saved!</div>`);
+  toast("Settings saved!","success");
+}
+
+async function confirmClearReviews(){
+  if(!confirm("Delete ALL student reviews? This cannot be undone.")) return;
+  const all = await dbGetAll("FEEDHIVEs");
+  for(const r of all) await dbDelete("FEEDHIVEs",r.id);
+  toast("All student reviews cleared","info");
+  setMsg("data-mgmt-msg",`<div style="color:#fcd34d;font-size:12px;padding:8px;background:rgba(245,158,11,0.1);border-radius:6px">Student reviews cleared.</div>`);
+}
+
+async function confirmClearTeacherReviews(){
+  if(!confirm("Delete ALL teacher reviews? This cannot be undone.")) return;
+  const all = await dbGetAll("teacherReviews");
+  for(const r of all) await dbDelete("teacherReviews",r.id);
+  toast("All teacher reviews cleared","info");
+  setMsg("data-mgmt-msg",`<div style="color:#fcd34d;font-size:12px;padding:8px;background:rgba(245,158,11,0.1);border-radius:6px">Teacher reviews cleared.</div>`);
+}
+
+async function confirmResetDB(){
+  if(!confirm("⚠️ FULL RESET: Delete ALL users, reviews, forms and restore seed data?")) return;
+  if(!confirm("Are you absolutely sure? This will log you out and reset everything.")) return;
+  const stores = ["users","FEEDHIVEs","teacherReviews","customForms","customResponses","settings"];
+  for(const s of stores){
+    const all = await dbGetAll(s);
+    for(const r of all) await dbDelete(s, s==="users"?r.username:r.id||r.key);
+  }
+  for(const u of SEED_USERS) await dbPut("users",u);
+  toast("Database reset to seed data","info");
+  setTimeout(()=>logout(),1200);
+}
+
+async function exportData(type){
+  let data;
+  const users = await dbGetAll("users");
+  if(type==="students") data = users.filter(u=>u.role==="student");
+  else if(type==="teachers") data = users.filter(u=>u.role==="teacher");
+  else data = await dbGetAll("FEEDHIVEs");
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url; a.download=`${type}_export_${Date.now()}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast(`${type} exported!`,"success");
+}
+
+function checkFormHashLink(){
+  const hash = window.location.hash;
+  if(!hash.startsWith("#cf=")) return;
+  const encoded = hash.slice(4);
+  try{
+    const data = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+    if(data.id){
+      setTimeout(()=>openCustomFormPage(data.id), 600);
+    }
+  } catch(e){ console.log("Invalid form link"); }
+}
+
+(async()=>{
+  initParticles();
+  try{
+    await seedIfEmpty();
+  } catch(e){
+    console.error("DB error:", e.message||e, "| code:",e.code, "| details:",e.details, "| hint:",e.hint);
+    alert("Database connection failed:\n\n" + (e.message || JSON.stringify(e)) + "\n\nCheck that the Supabase tables have been created (see supabase-schema.sql) and that the project is not paused.");
+  }
+  document.getElementById("db-loading").style.display="none";
+
+  const saved = sessionStorage.getItem("currentUser");
+  if(saved){
+    currentUser = JSON.parse(saved);
+    const r = currentUser.role;
+    if(r==="student")    { await loadStudentDashboard(currentUser);   showPage("student"); }
+    else if(r==="teacher"){ await loadTeacherDashboard(currentUser);  showPage("teacher"); }
+    else if(r==="principal"){ await loadPrincipalDashboard(currentUser); showPage("principal"); }
+    else if(r==="admin") { await loadAdminDashboard(currentUser);     showPage("admin"); }
+  } else {
+    showPage("landing");
+  }
+})();
+</script>
+</body>
+</html>
